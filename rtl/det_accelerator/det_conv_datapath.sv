@@ -6,7 +6,8 @@ module det_conv_datapath (
 	input wire [31:0] avec, bvec,
 	input wire [639:0] quant_params,
 	input wire p_save, result_save,
-	input wire [9:0] p_read_index, p_write_index, result_index, output_index,
+	input wire [9:0] p_read_index, p_write_index,
+	input wire [7:0] result_index, output_index,
 	input wire [1:0] result_lane,
 	output wire signed [31:0] p_read_data,
 	output wire [31:0] output_word,
@@ -18,7 +19,8 @@ module det_conv_datapath (
 		assign qp[i] = quant_params[32 * i +: 32];
 	end
 
-	reg [31:0] obuf[0:1023];
+	// P capacity bounds each tile to 1024 values, or 256 packed INT8 words.
+	reg [31:0] obuf[0:255];
 	reg signed [31:0] psum[0:1023];
 	wire signed [31:0] core_result;
 	conv_core core (

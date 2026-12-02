@@ -38,6 +38,10 @@ for order in [0, 1]:
 	hi = rng.integers(-128, 128, (14, 10, 19), dtype=np.int16).astype(np.int8)
 	x = namespace["materialize"](lo, hi, 3, 2, 5, 3, order)
 	add(x, 17, 3, 1, [8, 5, 16, 16], (lo, hi, 3, 2, 5, 3, order))
+
+# This legal stride-2 tile uses 8184 bytes of the 8192-byte X slot.
+x = rng.integers(-128, 128, (31, 29, 17), dtype=np.int16).astype(np.int8)
+add(x, 5, 3, 2, [16, 15, 8, 4])
 g["image"].write(g["OUT"] / "vectors.mem")
 (g["OUT"] / "jobs.txt").write_text(
 	"".join(f"{a} {b} {c} {path} {err}\n" for a, b, c, path, err in g["jobs"])

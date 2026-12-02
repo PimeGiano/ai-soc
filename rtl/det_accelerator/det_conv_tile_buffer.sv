@@ -19,6 +19,10 @@ module det_conv_tile_buffer #(
 	output reg gather_parallel,
 	output reg [31:0] next_a, next_b
 );
+	// Each W bank holds four output channels, up to 3x3x16 bytes each.
+	localparam W_BANK_WORDS = 144;
+	localparam W_ADDR_WIDTH = $clog2(W_BANK_WORDS);
+
 	function automatic integer imax (
 		input integer a, b
 	);
@@ -75,14 +79,15 @@ module det_conv_tile_buffer #(
 		w_bank = 2'((byte_index / imax(int'(tile_k), 1)) % 4);
 	endfunction
 
-	function automatic [8:0] w_address (
+	function automatic [W_ADDR_WIDTH-1:0] w_address (
 		input integer byte_index
 	);
-		w_address = 9'((byte_index / imax(int'(tile_k), 1) / 4) * (int'(tile_k) / 4) +
+		w_address = W_ADDR_WIDTH'((byte_index / imax(int'(tile_k), 1) / 4) * (int'(tile_k) / 4) +
 			(byte_index % imax(int'(tile_k), 1)) / 4);
 	endfunction
 
-	reg [35:0] x_read_addr, w_read_addr;
+	reg [35:0] x_read_addr;
+	reg [4*W_ADDR_WIDTH-1:0] w_read_addr;
 	wire [127:0] x_read_data, w_read_data;
 	wire [127:0] x_read_slot0, x_read_slot1, w_read_slot0, w_read_slot1;
 	assign x_read_data = active_slot ? x_read_slot1 : x_read_slot0;
@@ -109,7 +114,7 @@ module det_conv_tile_buffer #(
 		for (integer r = 0; r < 4; r = r + 1) begin
 			if (m0 + r < th * tw && (gather_parallel || lane == r))
 				x_read_addr[a_bank[r] * 9 +: 9] = x_address(a_index[r]);
-			w_read_addr[r * 9 +: 9] = 9'((n0 / 4) * (int'(tile_k) / 4) + kpos / 4);
+			w_read_addr[r * W_ADDR_WIDTH +: W_ADDR_WIDTH] = W_ADDR_WIDTH'((n0 / 4) * (int'(tile_k) / 4) + kpos / 4);
 		end
 	end
 
@@ -137,7 +142,7 @@ module det_conv_tile_buffer #(
 			.read_addr(x_read_addr),
 			.read_data(xr)
 		);
-		banked_scratch weight_store (
+		banked_scratch #(.WORDS(W_BANK_WORDS)) weight_store (
 			.clk(clk),
 			.write_valid(!rst && (inactive ? prefetch_w_write : w_write_valid)),
 			.write_bank(inactive ? w_bank(int'({19'b0, prefetch_write_index})) : w_bank(w_write_index)),

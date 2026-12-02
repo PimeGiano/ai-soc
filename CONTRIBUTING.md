@@ -19,7 +19,7 @@ fork流程应clone自己的fork，origin指向自己的仓库，然后向PimeGia
 
 不得提交build/、.venv/、本机工具链、权重、COCO图片、凭据或临时文件。results/det保留紧凑的原始测量、汇总和代表性检测图片；批量预测JSON和COCO可视化由脚本重建。
 
-当前实现状态、测量边界和未达目标见docs/implementation.md及results/summary.md；每位成员在docs/schedule.md的模板中填写真实贡献。
+当前实现和测量边界见 [实现与复现](docs/implementation.md) 与 [性能记录](docs/performance.md)。在 PR 中记录实际修改、运行的验证命令和对应结果。
 
 ## 代码排版
 

@@ -1,20 +1,23 @@
 `timescale 1ns / 1ps
 
-// Four independent 2KiB banks. Each bank has one read and one byte-enabled
+// Four independent banks. Each bank has one read and one byte-enabled
 // write port. Banking changes layout, never replicates the stored tensor.
-module banked_scratch (
+module banked_scratch #(
+	parameter WORDS = 512,
+	localparam ADDR_WIDTH = $clog2(WORDS)
+) (
 	input wire clk,
 	input wire write_valid,
 	input wire [1:0] write_bank,
-	input wire [8:0] write_addr,
+	input wire [ADDR_WIDTH-1:0] write_addr,
 	input wire [31:0] write_data,
 	input wire [3:0] write_strobe,
-	input wire [35:0] read_addr,
+	input wire [4*ADDR_WIDTH-1:0] read_addr,
 	output wire [127:0] read_data
 );
 	for (genvar bank = 0; bank < 4; bank = bank + 1) begin : banks
-		reg [31:0] words[0:511];
-		assign read_data[bank * 32 +: 32] = words[read_addr[bank * 9 +: 9]];
+		reg [31:0] words[0:WORDS-1];
+		assign read_data[bank * 32 +: 32] = words[read_addr[bank * ADDR_WIDTH +: ADDR_WIDTH]];
 
 		always @(posedge clk) begin
 			if (write_valid && write_bank == bank) begin

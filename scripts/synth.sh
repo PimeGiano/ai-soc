@@ -21,29 +21,35 @@ conv = modules[engines["conv_engine"]["type"]]["cells"]
 datapath = conv["datapath"]["type"]
 tile_buffer = modules[conv["tile_buffer"]["type"]]["cells"]
 scratch = {}
-for module, prefix, copies in [(datapath, "", 1), ("banked_scratch", "banked/", 4)]:
-	for name, cell in modules[module]["cells"].items():
-		if cell["type"] != "$mem_v2":
-			continue
-		if module == datapath and name not in {"psum", "obuf"}:
-			continue
+
+
+def collect(module, names, words, copies, prefix=""):
+	for name in names:
+		cell = modules[module]["cells"][name]
+		assert cell["type"] == "$mem_v2", (module, name)
 		params = cell["parameters"]
-		entry = {key: int(params[key], 2) for key in ["WIDTH", "SIZE", "RD_PORTS", "WR_PORTS"]}
-		assert entry["RD_PORTS"] == 1, (name, "unexpected replicated read ports")
-		assert entry["WR_PORTS"] == 1, (name, "write ports were not consolidated")
-		entry["instances"] = copies
-		scratch[prefix + name] = entry
-assert len(scratch) == 6
-instances = sum(cell["type"] == "banked_scratch" for cell in tile_buffer.values())
-assert instances == 4
-assert sum(m["WIDTH"] * m["SIZE"] // 8 * m["instances"] for m in scratch.values()) == 40960
+		entry = {key: int(params[key], 2) for key in ("WIDTH", "SIZE", "RD_PORTS", "WR_PORTS")}
+		assert entry == {"WIDTH": 32, "SIZE": words, "RD_PORTS": 1, "WR_PORTS": 1}, (name, entry)
+		scratch[prefix + name] = {**entry, "instances": copies}
+
+
+collect(datapath, ["psum"], 1024, 1)
+collect(datapath, ["obuf"], 256, 1)
+for store, words in [("input_store", 512), ("weight_store", 144)]:
+	banks = [cell["type"] for name, cell in tile_buffer.items() if name.endswith("." + store)]
+	assert len(banks) == 2 and banks[0] == banks[1], (store, banks)
+	bank_names = [name for name, cell in modules[banks[0]]["cells"].items() if cell["type"] == "$mem_v2"]
+	assert len(bank_names) == 4, (store, bank_names)
+	collect(banks[0], bank_names, words, len(banks), store + "/")
+scratch_bytes = sum(m["WIDTH"] * m["SIZE"] // 8 * m["instances"] for m in scratch.values())
+assert scratch_bytes == 26112
 data, _ = json.JSONDecoder().raw_decode(p[p.rfind("\n{") + 1 :])
 Path("results/synthesis.json").write_text(
 	json.dumps(
 		{
 			"stage": "RTL process lowering and memory collection; not gate-level area or timing",
 			"statistics": data,
-			"implemented_scratch_bytes": 40960,
+			"implemented_scratch_bytes": scratch_bytes,
 			"scratch_memories": scratch,
 			"prefetch_read_cache_data_bytes": 16,
 			"prefetch_read_cache_tag_valid_bits": 116,
@@ -54,7 +60,8 @@ Path("results/synthesis.json").write_text(
 	+ "\n"
 )
 print(
-	"Synthesis structural check PASS; actual scratch SRAM 40KiB; ping-pong X/W with four single-read/single-write banks per slot"
+	f"Synthesis structural check PASS; actual scratch SRAM {scratch_bytes} bytes; "
+	"ping-pong X/W with four single-read/single-write banks per slot"
 )
 PY
 

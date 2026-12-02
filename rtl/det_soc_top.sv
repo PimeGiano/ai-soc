@@ -14,18 +14,18 @@ module det_soc_top #(
 	output wire mem_dma, mem_instr
 );
 
-	wire cv, cr, dv, dr, sv, sr, ci, cbv, cbr;
-	wire [31:0] cbd;
-	wire [31:0] ca, cw, cd, da, dw, dd, sa, sw, sd;
-	wire [3:0] cs, ds, ss;
-	wire reg_select = sa[31:8] == 24'h100001;
-	wire pool_select = sa[31:8] == 24'h100002;
-	wire pool_rr, pool_dv, pool_dr, external_ready;
-	wire [31:0] pool_rd, pool_da, pool_dw;
-	wire [31:0] unused_pool_crdata, unused_pool_drdata;
-	wire [3:0] pool_ds;
-	wire rr;
-	wire [31:0] rd;
+	wire cv, cr, ci, cbv, cbr;
+	wire [31:0] ca, cw, cd, cbd;
+	wire [3:0] cs;
+	wire reg_select = ca[31:8] == 24'h100001;
+	wire pool_select = ca[31:8] == 24'h100002;
+	wire rr, pool_rr;
+	wire [31:0] rd, pool_rd;
+
+	wire dv, dr, pool_dv, pool_dr, cpu_mem_ready;
+	wire [31:0] da, dw, pool_da, pool_dw;
+	wire [3:0] ds, pool_ds;
+	wire [2:0] mem_grant;
 	/* verilator lint_off PINCONNECTEMPTY */
 	picorv32 #(
 		.ENABLE_FAST_MUL(1),
@@ -88,38 +88,39 @@ module det_soc_top #(
 		end
 	endgenerate
 
+	// CPU CSR transactions complete locally and do not consume a memory grant.
+	assign cbr = reg_select ? rr : (pool_select ? pool_rr : cpu_mem_ready);
+	assign cbd = reg_select ? rd : (pool_select ? pool_rd : mem_rdata);
+
 	native_arbiter arb (
 		.clk(clk),
 		.rst(rst),
-		.c_valid(cbv),
-		.c_addr(ca),
-		.c_wdata(cw),
-		.c_wstrb(cs),
-		.c_ready(cbr),
-		.c_rdata(cbd),
-		.d_valid(dv),
-		.d_addr(da),
-		.d_wdata(dw),
-		.d_wstrb(ds),
-		.d_ready(dr),
-		.d_rdata(dd),
-		.s_valid(sv),
-		.s_addr(sa),
-		.s_wdata(sw),
-		.s_wstrb(ss),
-		.s_ready(sr),
-		.s_rdata(sd)
+		.m_valid({pool_dv, dv, cbv && !reg_select && !pool_select}),
+		.m_addr({pool_da, da, ca}),
+		.m_wdata({pool_dw, dw, cw}),
+		.m_wstrb({pool_ds, ds, cs}),
+		.m_ready({pool_dr, dr, cpu_mem_ready}),
+		.grant(mem_grant),
+		.s_valid(mem_valid),
+		.s_addr(mem_addr),
+		.s_wdata(mem_wdata),
+		.s_wstrb(mem_wstrb),
+		.s_ready(mem_ready)
 	);
+
+	assign mem_dma = |mem_grant[2:1];
+	assign mem_instr = mem_grant[0] && ci;
+
 	det_accelerator #(
 		.ENABLE_PREFETCH(ENABLE_PREFETCH),
 		.ENABLE_BANKED_GATHER(ENABLE_BANKED_GATHER)
 	) accel (
 		.clk(clk),
 		.rst(rst),
-		.reg_valid(sv && reg_select),
-		.reg_addr(sa[7:0]),
-		.reg_wdata(sw),
-		.reg_wstrb(ss),
+		.reg_valid(cbv && reg_select),
+		.reg_addr(ca[7:0]),
+		.reg_wdata(cw),
+		.reg_wstrb(cs),
 		.reg_ready(rr),
 		.reg_rdata(rd),
 		.dma_valid(dv),
@@ -127,8 +128,8 @@ module det_soc_top #(
 		.dma_wdata(dw),
 		.dma_wstrb(ds),
 		.dma_ready(dr),
-		.dma_rdata(dd),
-		.pool_reg_valid(sv && pool_select),
+		.dma_rdata(mem_rdata),
+		.pool_reg_valid(cbv && pool_select),
 		.pool_reg_ready(pool_rr),
 		.pool_reg_rdata(pool_rd),
 		.pool_dma_valid(pool_dv),
@@ -138,34 +139,4 @@ module det_soc_top #(
 		.pool_dma_ready(pool_dr),
 		.pool_dma_rdata(mem_rdata)
 	);
-
-	// Pool and convolution execute sequential graph operators. This outer
-	// arbiter nevertheless locks stalled requests and supports contention.
-	native_arbiter pool_arbiter (
-		.clk(clk),
-		.rst(rst),
-		.c_valid(sv && !reg_select && !pool_select),
-		.c_addr(sa),
-		.c_wdata(sw),
-		.c_wstrb(ss),
-		.c_ready(external_ready),
-		.c_rdata(unused_pool_crdata),
-		.d_valid(pool_dv),
-		.d_addr(pool_da),
-		.d_wdata(pool_dw),
-		.d_wstrb(pool_ds),
-		.d_ready(pool_dr),
-		.d_rdata(unused_pool_drdata),
-		.s_valid(mem_valid),
-		.s_addr(mem_addr),
-		.s_wdata(mem_wdata),
-		.s_wstrb(mem_wstrb),
-		.s_ready(mem_ready),
-		.s_rdata(mem_rdata)
-	);
-
-	assign sr = reg_select ? rr : (pool_select ? pool_rr : external_ready);
-	assign sd = reg_select ? rd : (pool_select ? pool_rd : mem_rdata);
-	assign mem_dma = pool_dr || (dr && !reg_select && !pool_select);
-	assign mem_instr = ci && !mem_dma;
 endmodule

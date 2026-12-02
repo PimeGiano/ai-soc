@@ -38,7 +38,7 @@ def system_detail():
 	)
 	d.box(
 		"bus",
-		"两级仲裁 / 地址译码",
+		"三路主存仲裁 / CPU译码",
 		"A（顶层逻辑分组）",
 		2300,
 		350,
@@ -63,8 +63,7 @@ def system_detail():
 			("mem_wstrb", 4, "out"),
 			("mem_ready", 1, "in"),
 			("mem_rdata", 32, "in"),
-			("dr / pool_dr", "1/1", "out"),
-			("reg_select / pool_select", "1/1", "out"),
+			("mem_grant", 3, "out"),
 		],
 	)
 	d.box(
@@ -97,7 +96,7 @@ def system_detail():
 		1850,
 		430,
 		400,
-		[("ci", 1, "in"), ("dr / pool_dr", "1/1", "in"), ("reg_select / pool_select", "1/1", "in")],
+		[("ci", 1, "in"), ("mem_grant", 3, "in")],
 		[("mem_dma", 1, "out"), ("mem_instr", 1, "out")],
 	)
 	for p in ["clk", "rst"]:
@@ -128,8 +127,7 @@ def system_detail():
 				(3050 + i * 60, d.pins[("bus", p)][1]),
 			],
 		)
-	connect(d, ("bus", "dr / pool_dr"), ("tags", "dr / pool_dr"), [(3020, 1225), (3020, 2050)])
-	connect(d, ("bus", "reg_select / pool_select"), ("tags", "reg_select / pool_select"))
+	connect(d, ("bus", "mem_grant"), ("tags", "mem_grant"), [(3020, 1225), (3020, 2050)])
 	for p in ["mem_dma", "mem_instr"]:
 		connect(d, ("tags", p), ("boundary", p))
 	for key in ["conv", "pool"]:
@@ -149,7 +147,7 @@ def system_detail():
 		(
 			650,
 			2550,
-			"仲裁器无instr端口；ci仅到I-cache及右下角统计逻辑。译码选择也送统计逻辑。",
+			"ci送I-cache和统计逻辑；mem_grant标记CPU、卷积DMA、池化DMA中的当前请求方。",
 			23,
 		),
 		(
@@ -288,8 +286,8 @@ def accelerator():
 			("prefetch read req", "1/32", "in"),
 			("prefetch read resp", "1/32", "out"),
 			("prefetch write", "1/1/13/32/4", "in"),
-			("X/W write", "1/2/9/32/4", "out"),
-			("X/W read_addr", "36/36", "out"),
+			("X/W write", "1/2/(9或8)/32/4", "out"),
+			("X/W read_addr", "36/32", "out"),
 			("X/W read_data", "128/128", "in"),
 			("core control/A/B", "1/1/4/32/1/32/32", "out"),
 			("core result", 32, "in"),
@@ -324,7 +322,7 @@ def accelerator():
 		850,
 		380,
 		360,
-		[("write ×4", "1/2/9/32/4", "in"), ("read_addr X/W", "36/36", "in")],
+		[("write ×4", "1/2/(9或8)/32/4", "in"), ("read_addr X/W", "36/32", "in")],
 		[("read_data X/W", "128/128", "out")],
 	)
 	d.box(

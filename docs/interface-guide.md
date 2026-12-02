@@ -1,24 +1,34 @@
-# 框图、取指与共享主存接口说明
+# 系统接线：CPU、MMIO、DMA 与主存
 
-配套三页框图记录了重构前的模块层级。当前层级和接口以本文第 2 节及源码为准。三页都包含对应部分的外部输入输出。黑色箭头是引脚方向，红线是连接；束线中的斜线分隔各字段位宽，不代表一个打包RTL信号。交叉无连接点不表示相连，同名全局时钟/复位按说明连接。
+本页以 [det_soc_top.sv](../rtl/det_soc_top.sv) 为准。字段、地址和状态码见 [接口规范](interfaces.md)。下面的框图只画请求方向，应答沿选中的原路径返回。
 
-- [SoC总图](team-system.svg)：边界是 `det_soc_top`，主存位于边界外。
-- [CPU与I-cache](team-cpu-cache.svg)：顶层CPU与缓存的组合部分，不是一个新增RTL模块。
-- [卷积加速器内部](team-accelerator.svg)：展示重构前的卷积模块和数据通路。
-- [可编辑三页源文件](team-interfaces.drawio)：用diagrams.net打开。模块的引脚、标签作为子对象，红线连接引脚锚点；移动模块时连接端点随之移动，折线路径仍可手工整理。
+```mermaid
+flowchart LR
+    C["PicoRV32"] --> IC["取指缓存：命中直接返回"]
+    IC -->|未命中、数据、MMIO| D{"CPU 地址译码"}
+    D -->|0x100001xx| R1["卷积 CSR"]
+    D -->|0x100002xx| R2["池化 CSR"]
+    D -->|其他请求| A["三路轮询仲裁"]
+    CV["卷积 DMA"] --> A
+    P["池化 DMA"] --> A
+    A --> M["mem_*：测试平台主存"]
+```
 
-旧的 `team-datapath.svg/png/dot` 保留为新版卷积加速器图的兼容副本。图形由 `python3 scripts/team_schematic.py` 生成；Excel及图一起更新用 `python3 scripts/export_team_workbook.py`。手工编辑drawio后应另存，重新运行导出会覆盖生成文件。
+## 沿一次卷积任务读接线
 
-## 1. cpu_instr究竟到哪里
+1. 固件先在数据区写好描述符，再通过 MMIO 写 DESC_ADDR、CTRL。地址译码将其送到卷积 CSR。
+2. 卷积 DMA 从数据区读取描述符和张量，经三路轮询仲裁访问外部主存。主存等待期间保持当前请求和载荷，完成拍才推进地址。
+3. 卷积写完输出，STATUS 报告完成，CPU 轮询返回并执行下一条图记录。池化任务经池化 CSR 提交，池化 DMA 接入同一个主存仲裁器。
+4. CPU 取指命中从 I-cache 返回，未命中才发出总线请求。`cpu_instr` 只用于缓存判断和顶层访存统计。
 
-原图将CPU的 `ci` 画到仲裁器输入，这是接线错误，现已修正。`native_arbiter` 没有任何 `instr` 端口。
+## 取指命中与共享总线
 
 `ci` 是PicoRV32的 `mem_instr` 输出，表示CPU当前请求是取指。它在顶层有两个用途：
 
 1. `instruction_cache.cpu_instr(ci)`：与地址、写选通一起判断请求能否命中取指缓存。
-2. `assign mem_instr = ci && !mem_dma`：生成顶层的外部访问统计标记。它不参与仲裁或选路。
+2. `assign mem_instr = mem_grant[0] && ci`：标记当前外部请求是否为 CPU 取指，主存仲裁按请求有效位分配端口。
 
-所以 **ci这根属性线没有进入arb；取指请求在未命中时仍会通过arb访问主存**。取指属性与取指请求要分开理解。
+取指未命中时，CPU 的请求进入主存仲裁。仲裁选中 CPU 后，顶层用 `ci` 标记该请求。
 
 缓存使用以下组合关系（`rtl/instruction_cache.sv`）：
 
@@ -30,8 +40,8 @@ cpu_rdata = hit ? words[index] : bus_rdata;
 
 - 命中：缓存直接给CPU返回指令并完成握手，`cbv=0`，不发起这一次外部读。
 - 未命中：`cbv=cv`，请求到总线，收到返回数据后交给CPU并填入缓存。
-- CPU数据读写、MMIO、不可缓存的取指：绕过缓存存储，经同一个总线出口访问。
-- 地址 `ca`、写数据 `cw`、写选通 `cs` 直接接仲裁器；I-cache没有这些信号的独立bus输出，也没有CPU写数据输入。它通过 `cbv` 门控访问，通过 `cr/cd` 选择应答。
+- CPU 数据读写、MMIO 和不可缓存的取指经同一个缓存总线出口进入 CPU 地址译码。
+- 地址 `ca`、写数据 `cw` 和写选通 `cs` 由 CPU 直接送到 CSR 端口和主存仲裁器。I-cache 通过 `cbv` 门控请求，并通过 `cr/cd` 给 CPU 返回命中或总线应答。
 
 缓存容量为256个32位字，共1KiB数据；只缓存64KiB程序窗口内、对齐的指令读取。CPU写程序窗口会使对应缓存行失效。每次miss只填一个32位字，没有突发cache-line refill。
 
@@ -42,13 +52,13 @@ cpu_rdata = hit ? words[index] : bus_rdata;
 | 方向（相对组合） | 名称 | 位宽 | 连接位置 |
 |---|---|---:|---|
 | 输入 | clk、rst | 各1 | 全局时钟复位；CPU的resetn=!rst |
-| 输入 | cbr、cbd | 1、32 | arb.c_ready、arb.c_rdata |
-| 输出 | cbv | 1 | arb.c_valid |
-| 输出 | ca、cw、cs | 32、32、4 | arb.c_addr、c_wdata、c_wstrb |
-| 输出 | ci | 1 | 顶层统计标记逻辑，**不是arb** |
+| 输入 | cbr、cbd | 1、32 | 按地址选择 CSR 或主存应答 |
+| 输出 | cbv | 1 | CPU 地址译码后的 CSR 或 arb.m_valid[0] |
+| 输出 | ca、cw、cs | 32、32、4 | CSR 及主存仲裁器第 0 路载荷 |
+| 输出 | ci | 1 | 顶层外部取指标记逻辑 |
 | 输出 | trap | 1 | 顶层trap输出 |
 
-## 2. 内部图按文件组织
+## 卷积引擎内部职责
 
 [det_accelerator.sv](../rtl/det_accelerator/det_accelerator.sv) 实例化卷积调度器和池化引擎。卷积调度器通过组合控制信号调用下表模块。
 
@@ -61,9 +71,9 @@ cpu_rdata = hit ? words[index] : bus_rdata;
 | tile_prefetch | 后台下一 Cin 块取数 |
 | fuse_requant | 前台融合输入转换及握手 |
 
-前台和后台均把逻辑索引交给 `det_conv_tile_buffer`，由它生成 bank（2 位）和字地址（9 位）。前台读写活动槽，后台写非活动槽。每组 X/W 的四个 bank 合计 36 位读地址和 128 位读数据，收集后形成两个各 32 位的操作数向量。
+前台和后台均把逻辑索引交给 `det_conv_tile_buffer`，由它生成 2 位 bank 编号和 bank 内字地址（X 为 9 位，W 为 8 位）。前台读写活动槽，后台写非活动槽。每槽 X 的四个 bank 合计 36 位读地址，W 合计 32 位，两者各返回 128 位读数据，收集后形成两个各 32 位的操作数向量。
 
-P 使用 10 位地址和 32 位部分和。O 在 RESULT 阶段写选定字节，WRITE_OUT 阶段给调度器提供 32 位字，由调度器根据地址与剩余通道数产生外部字节选通。
+P 使用 10 位地址和 32 位部分和。O 使用 8 位字地址，在 RESULT 阶段写选定字节，WRITE_OUT 阶段给调度器提供 32 位字，由调度器根据地址与剩余通道数产生外部字节选通。
 
 融合输入请求的字段是：cfg_valid(1)、m0/m1(各31)、s0/s1(各6)、in_valid(1)、src_id(1)、in_data(8)、in_token(16，固定0)、out_ready(1)。应答是cfg_ready/in_ready/out_valid（各1）、out_data(8)；out_token(16)未接使用者。
 
@@ -85,7 +95,7 @@ P 使用 10 位地址和 32 位部分和。O 在 RESULT 阶段写选定字节，
 
 SoC 保留两个引擎各自的 CSR 地址窗口和 DMA 仲裁端点。
 
-## 3. SoC总图所有外部输入输出
+## SoC 顶层端口
 
 相对 `det_soc_top`，共11个命名端口：4个输入、7个输出。没有外部CSR端口，CPU在SoC内部发起CSR访问。
 
@@ -100,39 +110,16 @@ SoC 保留两个引擎各自的 CSR 地址窗口和 DMA 仲裁端点。
 | 输出 | mem_addr | 32 | 字节地址 |
 | 输出 | mem_wdata | 32 | 写数据 |
 | 输出 | mem_wstrb | 4 | 每个bit控制一个字节写入；0000表示读 |
-| 输出 | mem_dma | 1 | 外部完成访问是否来自卷积/池化DMA的统计标记 |
-| 输出 | mem_instr | 1 | 外部完成访问是否为CPU取指的统计标记 |
+| 输出 | mem_dma | 1 | 外部有效请求是否来自卷积/池化DMA的统计标记 |
+| 输出 | mem_instr | 1 | 外部有效请求是否为CPU取指的统计标记 |
 
-`mem_dma/mem_instr` 不是一套独立地址/数据通路，也不是仲裁输入。当前实现中 `mem_dma` 由ready完成信号推导，因此**只在mem_valid && mem_ready时解释这两个分类值**，不能用它们在等待周期预测当前owner。
+`mem_dma` 和 `mem_instr` 来自当前 grant，随有效请求保持稳定。测试平台在 `mem_valid && mem_ready` 的完成拍用这两个信号分类统计。
 
-## 4. 主存的线怎么接、在哪里实现
+## 请求选路和应答
 
-### 请求方向
+CPU 地址 `0x100001xx` 和 `0x100002xx` 分别路由到卷积和池化 CSR。CPU 的其余总线请求、卷积 DMA、池化 DMA 分别占据 `native_arbiter` 的第 0、1、2 路。CSR 访问可与 DMA 主存事务同拍完成。
 
-```text
-CPU → I-cache门控后的请求 → arb.c ─────┐
-                                     ├→ arb.s → 地址译码 → pool_arbiter.c ─┐
-卷积det_accelerator.dma_* → arb.d ─────┘                                   ├→ mem_* → 外部主存
-池化pool_accelerator.dma_* ─────────────────────────────→ pool_arbiter.d ─┘
-```
-
-地址译码拦截 `0x100001xx` 给卷积CSR，拦截 `0x100002xx` 给池化CSR；只有其他地址的请求进入外层仲裁器c侧。外层还接池化DMA的d侧。两个native_arbiter实例最终把三个主设备复用到一组外部线。
-
-- `rtl/det_soc_top.sv`：实例arb连接CPU与卷积DMA；reg_select/pool_select做地址译码；实例pool_arbiter的s_*直接接顶层mem_*。
-- `rtl/native_arbiter.sv`：selected控制地址、写数据、strobe多路选择；两个请求同时等待时交替选择；请求未完成则locked保持owner。**不是把多个输出直接并接。**
-
-### 应答方向
-
-`mem_rdata` 被送回内部读数据路径，`sr` 按地址选择卷积CSR的rr、池化CSR的pool_rr或外部external_ready；`sd` 同样选择rd、pool_rd或mem_rdata。arb再把ready只给被选中的请求方：
-
-```systemverilog
-c_ready = s_valid && !selected && s_ready;
-d_ready = s_valid && selected && s_ready;
-c_rdata = s_rdata;
-d_rdata = s_rdata;
-```
-
-读数据可广播给多个接收端，但只有获得ready且自身valid的端点消费。池化的dma_rdata直接接mem_rdata，其dma_ready仍由外层仲裁器门控；并不代表它能抢读其他设备的应答。顶层中 `unused_pool_crdata/drdata` 是外层重复的读数据输出，因为代码直接使用同一个mem_rdata而不再接这些别名。
+仲裁器从最近完成方的下一路开始按 CPU → 卷积 → 池化的顺序扫描，跳过空闲端口。未完成事务保留 grant 和载荷，直到主存应答。完成拍只向被授予的端口返回 ready。主存读数据广播给三路，只有获得 ready 的请求方消费数据。CPU 的本地 CSR 访问按地址返回对应的 CSR 读数据和 ready。
 
 ### 协议与主存模型
 
@@ -146,15 +133,3 @@ d_rdata = s_rdata;
 | `tb/memory.hpp` | Memory::code为64KiB、data为64MiB；at做地址映射，read按小端组合4字节，write按4位strobe逐字节更新 |
 
 程序窗口为 `[0x00000000,0x00010000)`，数据窗口为 `[0x01000000,0x05000000)`。`0x20000000/04/08`由testbench处理打印、退出和ROI统计标记，不能误画成主存RAM容量的一部分。实际接FPGA/芯片时，需要在mem_*外侧加主存控制器/协议适配及对应的物理存储。
-
-## 5. 还有哪些部分没有继续展开
-
-不能说只有CPU/I-cache和卷积内部没展开。当前交付按“模块接口和主要内部数据流”层级绘制，还有这些更低层细节：
-
-- 总图“两级仲裁/地址译码”仍是逻辑合并块，内部两个native_arbiter实例和返回mux可在后续单独展开；实际接线已在上文解释。
-- pool_accelerator的CSR与DMA接口已有，内部池化扫描、比较器、尾部字节及状态机没有独立展开图。
-- tile_prefetch内部的地址映射、四字读缓存和requant没有逐项展开。
-- banked_scratch内部四bank、conv_core内部16个MAC、fuse_requant内的单项弹性缓冲/算术，也没有绘到每个寄存器。
-- CPU图展开到PicoRV32与I-cache模块接口；PicoRV32内部译码/执行/乘除法、I-cache内部tag比较与有效位也没有另画。
-
-这些不影响当前模块接口图表达；若要逐模块讲解实现，则可针对上述部分继续补图，不能称当前图已经覆盖所有电路细节。

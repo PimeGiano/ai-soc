@@ -74,7 +74,7 @@ module det_conv_descriptor (
 					1 ||
 			d[D_TH] < 1 || d[D_TH] > 16 || d[D_TW] < 1 || d[D_TW] > 16 ||
 			!(d[D_TIC] == 4 || d[D_TIC] == 8 || d[D_TIC] == 16) ||
-			!(d[D_TOC] == 4 || d[D_TOC] == 8 || d[D_TOC] == 16) || xbytes > 8192 || wbytes > 8192 ||
+			!(d[D_TOC] == 4 || d[D_TOC] == 8 || d[D_TOC] == 16) || xbytes > 8192 || wbytes > 2304 ||
 			pbytes > 4096 || d[D_ACT] > 2 || (d[D_FLAGS] & 32'hfffffffa) != 0 || !d[D_FLAGS][0] ||
 			(!fused && d[D_FUSE_ADDR] != 0);
 		for (integer i = 25; i < 32; i = i + 1)
