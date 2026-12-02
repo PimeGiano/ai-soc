@@ -46,7 +46,7 @@ ROLES = [
 		"融合 / 调度 / 存储 / 预取",
 		"det_accelerator、tile_prefetch、banked_scratch；spec/registers.json、tb/accelerator.cpp",
 		"描述符校验、ORDER和双源映射、四路bank、双slot、DMA锁定、P/O控制与阶段计数",
-		"0/3/15等待下158任务、7组压力与预取复位；无越界、正确slot切换；消融可复现",
+		"0/3/15等待下158任务、12组压力与预取复位；无越界、正确slot切换；消融可复现",
 	),
 	(
 		"C",
@@ -208,7 +208,9 @@ SPECIFIC = {
 		"kw": "卷积核宽度，与kh相同",
 		"tic": "输入通道tile容量4/8/16",
 		"toc": "输出通道tile容量4/8/16",
-		"next_ic": "下一输入通道块的起始通道",
+		"x_ic": "待预取激活的起始输入通道",
+		"w_ic": "待预取权重的起始输入通道",
+		"load_weights": "本轮先装载W再装载X，低电平只装载X",
 		"oc": "当前输出通道tile起点",
 		"xh": "当前输入tile含halo的高度",
 		"xw": "当前输入tile含halo的宽度",
@@ -354,7 +356,7 @@ INTERFACES = [
 		"det_accelerator内部psum数组",
 		"conv_core.restore/index/restore_data/result",
 		"1 / 4 / 32 / 32",
-		"P是控制器内1024×INT32数组，不存在独立psum_ram.sv端口",
+		"P为卷积数据通路内的2048×INT32数组，每个空间tile上限1024个元素",
 		"B ↔ C",
 	),
 	(
@@ -876,7 +878,7 @@ def build():
 		),
 		(
 			"资源口径",
-			"卷积scratch 25.5 KiB；指令缓存1248B、后台读缓存16B数据+116bit标签/有效位，以及CSR/描述符/累加器等另外统计。池化无额外scratch RAM。",
+			"默认卷积scratch 29.5 KiB；指令缓存1248B、后台读缓存16B数据+116bit标签/有效位，以及CSR/描述符/累加器等另外统计。池化无额外scratch RAM。",
 		),
 		(
 			"验证范围",

@@ -1,18 +1,17 @@
 `timescale 1ns / 1ps
 
-// One tile ahead, only across input-channel blocks of the same spatial/OC tile.
-// Both X and W are prefetched. Fused X uses virtual dual-source addressing
-// and the same integer requant primitive; no full intermediate tensor is stored.
+// Fill the next work item's X and optionally stage a new W block.
+// Fused X uses virtual dual-source addressing and the same integer requant.
 module tile_prefetch (
 	input wire clk, rst, start, consume,
-	input wire fused,
+	input wire fused, load_weights,
 	input wire [31:0] src, weight,
 	input wire [31:0] src0, src1, width0, width1, channels0, channels1, order,
 	input wire [30:0] multiplier0, multiplier1,
 	input wire [5:0] shift0, shift1,
 	input wire [31:0] height, width, cin, cout,
 	input wire [31:0] kh, kw, tic, toc,
-	input wire [31:0] next_ic, oc, xh, xw,
+	input wire [31:0] x_ic, w_ic, oc, xh, xw,
 	input wire signed [31:0] ytop, xtop,
 	output wire busy,
 	output reg done,
@@ -48,20 +47,20 @@ module tile_prefetch (
 
 	always @* begin
 		ksize = int'(kh * kw * tic);
-		ci = int'(cin) - int'(next_ic);
+		ci = int'(cin) - int'(target_x ? x_ic : w_ic);
 		co = int'(cout) - int'(oc);
 		local_c = int'(index) % positive(tic);
 		pixel = int'(index) / positive(tic);
 		iy = ytop + pixel / positive(xw);
 		ix = xtop + pixel % positive(xw);
-		global_c = int'(next_ic) + local_c;
+		global_c = int'(x_ic) + local_c;
 		low_source = order == 0 ? global_c < int'(channels0) : global_c >= int'(channels1);
 		source_c = global_c - (low_source ? (order == 0 ? 0 : int'(channels1)) :
 			(order == 0 ? int'(channels0) : 0));
 		if (target_x) begin
 			total = int'(xh * xw * tic);
 			invalid_sample = iy < 0 || iy >= int'(height) || ix < 0 || ix >= int'(width) || local_c >= ci;
-			sample_addr = src + 32'((iy * int'(width) + ix) * int'(cin) + int'(next_ic) + local_c);
+			sample_addr = src + 32'((iy * int'(width) + ix) * int'(cin) + int'(x_ic) + local_c);
 			if (fused)
 				sample_addr = low_source
 					? src0 + 32'(((iy / 2) * int'(width0) + ix / 2) * int'(channels0) + source_c)
@@ -70,7 +69,7 @@ module tile_prefetch (
 			total = ksize * int'(toc);
 			invalid_sample = int'(index) / positive(32'(ksize)) >= co || local_c >= ci;
 			sample_addr = weight + 32'(((int'(oc) + int'(index) / positive(32'(ksize))) * int'(kh * kw) +
-				(int'(index) / positive(tic)) % positive(kh * kw)) * int'(cin) + int'(next_ic) + local_c);
+				(int'(index) / positive(tic)) % positive(kh * kw)) * int'(cin) + int'(w_ic) + local_c);
 		end
 		// Never cross a channel-block boundary or read beyond valid channels.
 		full_word = !(target_x && fused) && index[1:0] == 0 && (invalid_sample ||
@@ -116,10 +115,10 @@ module tile_prefetch (
 			case (state)
 				IDLE:
 					if (start && !done) begin
-						target_x <= 0;
+						target_x <= !load_weights;
 						index <= 0;
 						cache_valid <= 0;
-						state <= W_SCAN;
+						state <= load_weights ? W_SCAN : X_SCAN;
 					end
 
 				W_SCAN, X_SCAN: begin

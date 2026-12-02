@@ -1,4 +1,4 @@
-"""Independent NHWC/OHWI integer reference; no RTL scheduling logic."""
+"""Independent NHWC/OHWI reference operations."""
 
 import numpy as np
 
@@ -41,3 +41,15 @@ def conv(x, w, q, stride=1, padding=(0, 0, 0, 0)):
 	m = np.where(z < 0, q[:, 3], q[:, 1])
 	s = np.where(z < 0, q[:, 4], q[:, 2])
 	return requant(z, m, s)
+
+
+def maxpool(x, k, st):
+	h, w, c = x.shape
+	ho = (h + 1 - k) // st + 1
+	wo = (w + 1 - k) // st + 1
+	xp = np.pad(
+		x, ((0, 1), (0, 1), (0, 0)), constant_values=-127 if x.dtype == np.int8 else -np.inf
+	)
+	return np.maximum.reduce(
+		[xp[y : y + ho * st : st, z : z + wo * st : st] for y in range(k) for z in range(k)]
+	)

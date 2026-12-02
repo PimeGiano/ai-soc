@@ -32,7 +32,9 @@ bash scripts/run_model.sh yolov4-tiny F 0 2
 
 `full` 会获取缺失权重、生成两模型的 M/F 图、测子图和整网并校验检测框；可能需要数分钟至数十分钟。单模型命令的参数依次是模型、模式、附加访存等待上限、ROI 模式。模式 0 观察颈部融合子图，1 测整网，2 记录逐算子区间。解码/NMS 单列。图像预处理、参考检查与打印在推理 ROI 外。
 
-`--disable-pool-fusion` 用于仅改变新增的拼接池化规则，仍保留 F 的颈部融合。开关共用输出目录，保存关闭组的日志和清单后再跑开启组。命令与可核对的对照数值见 [性能记录](performance.md#11-论文方法实验消除拼接到最大池化的中间张量)。
+`--disable-pool-fusion` 用于仅改变新增的拼接池化规则，仍保留 F 的颈部融合。开关共用输出目录，保存关闭组的日志和清单后再跑开启组。命令与可核对的对照数值见 [拼接池化实验](performance.md#11-论文方法实验消除拼接到最大池化的中间张量)。
+
+`ENABLE_TILE_PAIR=0` 构建单空间 tile 调度。导出时加 `--disable-conv-pool` 保留独立的 Conv 和 Pool 操作。组合这两个开关可以独立测量权重复用和输出端融合。 [RTL 优化对照](performance.md#13-空间权重复用与卷积输出池化)
 
 ## 如何读取验证证据
 
@@ -42,6 +44,6 @@ bash scripts/run_model.sh yolov4-tiny F 0 2
 | 逐层 FNV 哈希、测试平台逐字节比较、CPU 输出框对独立 NumPy | 模型调度及整数层结果是否正确，解码输出是否在容差内 |
 | 单图演示 | 目标机完整执行可以得到检测框；演示量化清单标记 `calibration_demo_only=true` |
 | 独立主机精度评估 | 100 张 COCO train2017 校准、500 张 val2017 评价；同一 160 输入前处理下比较 FP32 与 INT8 |
-| Yosys 存储和端口检查 | 25.5 KiB 卷积 scratch、单读/单写 bank、池化没有新增 scratch；板级频率和功耗需另测 |
+| Yosys 存储和端口检查 | 29.5 KiB 卷积 scratch、单读/单写 bank、池化没有新增 scratch；板级频率和功耗需另测 |
 
 精度流程用 `bash scripts/run_all.sh accuracy`，首次需要下载图像和标注。精度阈值为 0.001，单图演示阈值为 0.25。生成的 [结果汇总](../results/summary.md) 对应已有日志；较新的单项实验以 [性能记录](performance.md) 的独立对照为准。仿真墙钟衡量仿真器耗时，目标机性能用 ROI 周期与完成的总线字节描述。

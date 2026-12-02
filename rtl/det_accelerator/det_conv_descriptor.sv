@@ -20,6 +20,7 @@ module det_conv_descriptor (
 		assign f[i] = fusion[32 * i +: 32];
 	end
 	wire fused = d[D_FLAGS][2];
+	wire pool_output = d[D_FLAGS][3];
 	reg [63:0] xbytes, wbytes, pbytes;
 	assign desc_addr_ok = desc_addr[3:0] == 0 && in_range(desc_addr, 128);
 	assign fuse_addr_ok = d[D_FUSE_ADDR][3:0] == 0 && in_range(d[D_FUSE_ADDR], 64);
@@ -46,7 +47,9 @@ module det_conv_descriptor (
 	wire [63:0] insize = {32'b0, d[D_H]} * {32'b0, d[D_W]} * {32'b0, d[D_CIN]};
 	wire [63:0] weight_size = {32'b0, d[D_COUT]} * {32'b0, d[D_KH]} * {32'b0, d[D_KW]} *
 						{32'b0, d[D_CIN]};
-	wire [63:0] output_size = {32'b0, d[D_HOUT]} * {32'b0, d[D_WOUT]} * {32'b0, d[D_COUT]};
+	wire [63:0] conv_height = {32'b0, d[D_HOUT]}, conv_width = {32'b0, d[D_WOUT]};
+	wire [63:0] output_size = (pool_output ? (conv_height + 1) >> 1 : conv_height) *
+		(pool_output ? (conv_width + 1) >> 1 : conv_width) * {32'b0, d[D_COUT]};
 	wire [63:0] param_size = 64'd20 * {32'b0, d[D_COUT]};
 	wire [63:0] src0_size = {32'b0, f[F_H0]} * {32'b0, f[F_W0]} * {32'b0, f[F_C0]};
 	wire [63:0] src1_size = {32'b0, f[F_H1]} * {32'b0, f[F_W1]} * {32'b0, f[F_C1]};
@@ -75,8 +78,9 @@ module det_conv_descriptor (
 			d[D_TH] < 1 || d[D_TH] > 16 || d[D_TW] < 1 || d[D_TW] > 16 ||
 			!(d[D_TIC] == 4 || d[D_TIC] == 8 || d[D_TIC] == 16) ||
 			!(d[D_TOC] == 4 || d[D_TOC] == 8 || d[D_TOC] == 16) || xbytes > 8192 || wbytes > 2304 ||
-			pbytes > 4096 || d[D_ACT] > 2 || (d[D_FLAGS] & 32'hfffffffa) != 0 || !d[D_FLAGS][0] ||
-			(!fused && d[D_FUSE_ADDR] != 0);
+			pbytes > 4096 || d[D_ACT] > 2 || (d[D_FLAGS] & 32'hfffffff2) != 0 || !d[D_FLAGS][0] ||
+			(!fused && d[D_FUSE_ADDR] != 0) ||
+			(pool_output && (d[D_TH][0] || d[D_TW][0]));
 		for (integer i = 25; i < 32; i = i + 1)
 			if (d[i] != 0)
 				config_bad = 1;

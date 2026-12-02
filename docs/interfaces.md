@@ -63,7 +63,7 @@ I1 是 CPU 原生端口，CPU 的 `mem_instr` 属性用于缓存和统计；I2 �
 | 0x78/7c | SERIAL_GATHER_LO/HI | bank冲突时逐lane取数拍数 |
 | 0x80/84 | PREFETCH_ACTIVE_LO/HI | 后台预取忙周期 |
 | 0x88/8c | PREFETCH_MAC_LO/HI | 后台忙与core_step同时发生的周期 |
-| 0x90/94 | PREFETCH_WAIT_LO/HI | IC_NEXT等待下一块就绪的周期 |
+| 0x90/94 | PREFETCH_WAIT_LO/HI | 调度器等待下一 Cin 块或组内下一个空间 tile 预取就绪的周期 |
 
 
 busy期间写配置/START及时应答、忽略且置REJECT；STATUS清状态仍可用。部分字/非对齐写拒绝；保留读0。空闲START锁存地址、清状态/计数，描述符地址非法不读总线；其他非法配置可能读取描述符/参数，但禁止输入/权重和输出访问。最终输出写完成后才DONE。忙时64位计数可能撕裂，正式读数在完成后进行。驱动有20亿cycle超时，仿真有独立watchdog。
@@ -78,14 +78,16 @@ busy期间写配置/START及时应答、忽略且置REJECT；STATUS清状态仍�
 | 4..7 | H,W,CIN,COUT | H/W=1..160，通道=1..1024 |
 | 8..11 | KH,KW,SH,SW | 方核1/3，等步长1/2，groups1、dilation1 |
 | 12..15 | PT,PB,PL,PR | 四边padding各0/1 |
-| 16..17 | HOUT,WOUT | floor((输入+两边padding−kernel)/stride)+1，正值且匹配 |
+| 16..17 | HOUT,WOUT | 池化前的卷积输出尺寸，等于 floor((输入+两边padding−kernel)/stride)+1 |
 | 18..21 | TH,TW,TIC,TOC | 空间1..16，通道4/8/16，满足单槽 X 8 KiB、W 2,304 B、P 4 KiB、O 1 KiB 的容量约束 |
 | 22 | ACT | 0 linear、1 ReLU、2 leaky |
-| 23 | FLAGS | bit0复用必须1，bit2融合可选；bit1保持旧保留位语义、置1报错；当前双slot自动启用；其他0 |
+| 23 | FLAGS | bit0 必须为 1，bit2 启用双源输入融合，bit3 启用卷积输出 2×2、stride 2 最大池化，bit1 和其他位必须为 0 |
 | 24 | FUSE_ADDR | 融合时指向16字节对齐64B子描述符，普通模式0 |
 | 25..31 | RESERVED | 0 |
 
 激活连续NHWC INT8，权重连续OHWI INT8。参数每输出通道5个字：signed32 bias、m_pos、s_pos、m_neg、s_neg。m≤0x7fffffff，s≤62；linear两组相同，ReLU负乘数0，leaky导出器将斜率包含在负支比例。64位乘移，半值远离零，饱和[-127,127]。输出bias前后都不在每个Cin块重复量化。最后bias加法检查INT32范围。
+
+启用 bit3 时，TH 与 TW 必须为偶数，使各 tile 起点与池化窗口对齐。HOUT/WOUT 仍描述卷积输出，DST 存放连续 NHWC 的 `ceil(HOUT/2)×ceil(WOUT/2)×COUT` 个 INT8。归约在卷积定点量化后进行，右边和底边的缺失样本按 −127 处理。bit2 与 bit3 可以同时启用。
 
 融合子描述符16字：
 
@@ -102,7 +104,7 @@ busy期间写配置/START及时应答、忽略且置REJECT；STATUS清状态仍�
 
 ## 4. I4/I5/I6/I7：实际内部边界
 
-I4在det_accelerator内部：X/W 各有两个槽，每槽四个独立单读、字节选通写 bank。X bank 为 512×32 位，W bank 为 144×32 位。活动slot供计算，非活动slot由tile_prefetch填充；后台请求与前台读请求共享原生DMA，等待期间锁定请求方。只有下一通道块X/W全部就绪才交换slot。P 为 1024×INT32，O 为 256×32 位，两者与双槽 X/W 合计 25.5 KiB。融合首块走源优先散写，后台块走虚拟输入坐标映射与同一定点转换，两者数值一致。
+I4 位于卷积引擎。X、W 各有两个独立切换的槽，每槽四个单读、字节选通写 bank。X bank 为 512×32 位，W bank 为 144×32 位。前台访问活动槽，后台填入下一份 X 和所需的 W。相邻空间 tile 复用同一 W 时只切换 X 槽。P 为 2048×INT32，按空间 tile 分成两份 4 KiB。O 为 256×32 位，融合输出模式在同一个 O 读写端口上归约量化结果。默认卷积 scratch 为 29.5 KiB。关闭 `ENABLE_TILE_PAIR` 时 P 为 1024×INT32，总计 25.5 KiB。
 
 | conv_core端口（I5/I6） | 位宽 | 语义 |
 |---|---:|---|
@@ -159,4 +161,4 @@ ROI 写 0x20000008，bit31 表示开始或结束，低 16 位是 ID，ROI 之间
 
 普通任务以 −127 为比较初值。带非恒等重定标的任务以 −128 为初值，仅对有效样本取最大值，再用与卷积一致的舍入和饱和规则重定标。每个输出窗口至少有一个有效样本，重定标结果不低于 −127，等价于先重定标有效输入再做 −127 填充池化。START=1 忽略扩展配置。
 
-firmware的type2操作在mode!=2、kernel=2时调用det_pool；mode=2或其他kernel保留CPU实现，因此B0仍是CPU卷积/池化基线。未将池化与卷积融合为同一个流式流水。
+firmware的type2操作在mode!=2、kernel=2时调用det_pool；mode=2或其他kernel保留CPU实现，因此B0仍是CPU卷积/池化基线。独立池化负责已有 type2、type6 图操作。直接相邻且单消费者的 2×2、stride 2 Conv → MaxPool 可用一个 type1 卷积任务执行，池化由描述符 bit3 配置。

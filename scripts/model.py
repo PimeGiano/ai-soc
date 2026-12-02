@@ -3,6 +3,7 @@
 from pathlib import Path
 import sys, hashlib
 import numpy as np
+from reference import maxpool
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/python"))
@@ -100,18 +101,6 @@ def float_conv(x, w, b, stride, pad):
 				@ w[:, ky, kx, :].T
 			)
 	return y
-
-
-def maxpool(x, k, st):
-	h, w, c = x.shape
-	ho = (h + 1 - k) // st + 1
-	wo = (w + 1 - k) // st + 1
-	xp = np.pad(
-		x, ((0, 1), (0, 1), (0, 0)), constant_values=-127 if x.dtype == np.int8 else -np.inf
-	)
-	return np.maximum.reduce(
-		[xp[y : y + ho * st : st, z : z + wo * st : st] for y in range(k) for z in range(k)]
-	)
 
 
 def forward(nodes, x):

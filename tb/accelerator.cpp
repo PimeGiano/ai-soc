@@ -27,6 +27,8 @@ int main(int argc, char **argv)
 			t.clk = 0;
 			t.dma_ready = 0;
 			t.eval();
+			if (!t.dma_valid && left >= 0)
+				throw std::runtime_error("DMA dropped valid during backpressure");
 			if (t.dma_valid) {
 				if (left < 0) {
 					left = int(rng() % (delay + 1));

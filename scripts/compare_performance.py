@@ -115,7 +115,7 @@ for name, variants in baseline["models"].items():
 			)
 ablation_rows = []
 report["ablations"] = {}
-for variant in ["serial", "no_prefetch"]:
+for variant in ["serial", "no_prefetch", "no_tile_pair"]:
 	text = (BASE / f"ablation_{variant}.log").read_text()
 	assert "DETECTION ACCEL PASS jobs=158" in text
 	cases = [int(v) for v in re.findall(r"CASE \d+ PASS cycles=(\d+)", text)]
@@ -132,7 +132,7 @@ for variant in ["serial", "no_prefetch"]:
 (BASE / "performance.md").write_text(
 	"# 性能优化前后对比\n\n基线提交：`"
 	+ baseline["baseline_commit"]
-	+ "`。相同输入、量化、分块与仿真总线条件；当前同时包含供数、预取、指令缓存、CPU算子和独立池化硬件优化，速度比是周期比，不是板上FPS。第一轮记录保存在performance_stage1.json。算子汇总仅含151组有效任务，延迟3使用相同种子的事务等待，但事务减少后随机序列与地址对应会改变。\n\n| 场景 | 原始周期 | 第一轮周期 | 当前周期 | 对原始加速 | 对第一轮加速 |\n|---|---:|---:|---:|---:|---:|\n"
+	+ "`。相同输入、量化、分块与仿真总线条件；当前同时包含供数、预取、指令缓存、CPU算子、独立池化、空间双 tile 权重复用和卷积输出池化优化，速度比是周期比，不是板上FPS。第一轮记录保存在performance_stage1.json。算子汇总仅含151组有效任务，延迟3使用相同种子的事务等待，但事务减少后随机序列与地址对应会改变。\n\n| 场景 | 原始周期 | 第一轮周期 | 当前周期 | 对原始加速 | 对第一轮加速 |\n|---|---:|---:|---:|---:|---:|\n"
 	+ "\n".join(rows)
 	+ "\n\n## 同源码消融（151组有效任务，delay=0）\n\n| 关闭的机制 | 关闭时周期 | 全部开启周期 | 开启带来的加速 |\n|---|---:|---:|---:|\n"
 	+ "\n".join(ablation_rows)

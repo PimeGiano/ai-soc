@@ -7,4 +7,4 @@ for delay in 0 15; do
 	build/accel/Vdet_accelerator build/stress/vectors.mem build/stress/jobs.txt "$delay" \
 		>"results/stress_delay${delay}.log"
 done
-printf 'Capacity/bank-layout/fused-prefetch stress PASS\n'
+printf 'Capacity/scheduling/input-output fusion stress PASS\n'

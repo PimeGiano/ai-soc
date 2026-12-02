@@ -29,7 +29,7 @@ def fnv(x):
 	return h
 
 
-def export(model, mode, photo, size=160, calibration=None, fuse_pool=True):
+def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_conv_pool=True):
 	out = ROOT / f"build/{model}_{mode}"
 	out.mkdir(parents=True, exist_ok=True)
 	result = ROOT / "results" / f"{model}_{mode}"
@@ -59,6 +59,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True):
 	addrs = []
 	fusion = {}
 	pool_fusion = {}
+	conv_pool_fusion = {}
 	heads = []
 	xin = PIXEL_INT8[pixels]
 	prev = xin
@@ -133,7 +134,20 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True):
 					prevscale * float(sw[c]) / outscale * (0.1 if act == 2 else 1)
 				)
 			y = conv(prev, qw, q, st, (pad,) * 4)
-			addr = image.put(bytes(y.size + 4))
+			next_node = nodes[i + 1] if i + 1 < len(nodes) else {}
+			pool_output = (
+				mode == "F"
+				and fuse_conv_pool
+				and uses[i] == 1
+				and next_node.get("type") == "maxpool"
+				and int(next_node["size"]) == 2
+				and int(next_node["stride"]) == 2
+			)
+			if pool_output:
+				conv_pool_fusion[i + 1] = i
+			output_layer = i + int(pool_output)
+			output = maxpool(y, 2, 2) if pool_output else y
+			addr = image.put(bytes(output.size + 4))
 			wa = alloc(qw)
 			qa = alloc(q.astype("<i4"))
 			src = prevaddr
@@ -167,7 +181,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True):
 				tic,
 				toc,
 				act,
-				5 if fused else 1,
+				1 | (4 if fused else 0) | (8 if pool_output else 0),
 				fa,
 			] + [0] * 7
 			da = image.words(d)
@@ -176,25 +190,25 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True):
 				src,
 				0,
 				addr,
-				y.shape,
+				output.shape,
 				desc=da,
-				expected=y,
-				layer=i,
+				expected=output,
+				layer=output_layer,
 				roi=(i + 1 if fused else 0),
 				end=(i + 1 if i - 1 in fusion else 0),
 			)
-			ref = out / f"layer_{i}.bin"
-			ref.write_bytes(y.tobytes())
+			ref = out / f"layer_{output_layer}.bin"
+			ref.write_bytes(output.tobytes())
 			manifest.append(
 				{
-					"layer": i,
-					"type": t,
-					"shape": list(y.shape),
+					"layer": output_layer,
+					"type": "conv_pool" if pool_output else t,
+					"shape": list(output.shape),
 					"address": addr,
 					"descriptor": da,
 					"fused": fused,
 					"reference": str(ref),
-					"hash": fnv(y),
+					"hash": fnv(output),
 					"scale": outscale,
 				}
 			)
@@ -202,18 +216,19 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True):
 		elif t == "maxpool":
 			kernel, stride = int(n["size"]), int(n["stride"])
 			y = maxpool(prev, kernel, stride)
-			addr = image.put(bytes(y.size + 4))
-			if i in pool_fusion:
-				src0, src1, shape0, c1, ms = pool_fusion[i]
-				op(
-					6, src0, src1, addr, shape0, c1=c1, ms=ms, expected=y,
-					layer=i, pool=(kernel, stride),
-				)
-				ref = out / f"pool_{i}.bin"
-				ref.write_bytes(y.tobytes())
-				pool_checks.append(f"{addr} {y.size} {ref}\n")
-			else:
-				op(2, prevaddr, 0, addr, prev.shape, expected=y, layer=i, pool=(kernel, stride))
+			if i not in conv_pool_fusion:
+				addr = image.put(bytes(y.size + 4))
+				if i in pool_fusion:
+					src0, src1, shape0, c1, ms = pool_fusion[i]
+					op(
+						6, src0, src1, addr, shape0, c1=c1, ms=ms, expected=y,
+						layer=i, pool=(kernel, stride),
+					)
+					ref = out / f"pool_{i}.bin"
+					ref.write_bytes(y.tobytes())
+					pool_checks.append(f"{addr} {y.size} {ref}\n")
+				else:
+					op(2, prevaddr, 0, addr, prev.shape, expected=y, layer=i, pool=(kernel, stride))
 			prev = y
 		elif t == "upsample":
 			assert int(n["stride"]) == 2
@@ -382,10 +397,16 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True):
 		"calibration_demo_only": calibration is None,
 		"ops": len(ops),
 		"operator_layers": [
-			{"layer": op[17], "type": OP_TYPES[op[0]], "hash": op[15]} for op in ops
+			{
+				"layer": op[17],
+				"type": "conv_pool" if op[17] in conv_pool_fusion else OP_TYPES[op[0]],
+				"hash": op[15],
+			}
+			for op in ops
 		],
 		"fusions": len(fusion),
 		"pool_fusions": sorted(pool_fusion),
+		"conv_pool_fusions": sorted(conv_pool_fusion.items()),
 		"allocated_bytes": image.next - 0x01010000,
 		"layers": manifest,
 		"boxes_address": boxesaddr,
@@ -404,6 +425,8 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True):
 		len(fusion),
 		"pool_fusions",
 		len(pool_fusion),
+		"conv_pool_fusions",
+		len(conv_pool_fusion),
 		"boxes",
 		len(boxes),
 		"allocated",
@@ -423,6 +446,10 @@ if __name__ == "__main__":
 		"--disable-pool-fusion", action="store_true",
 		help="materialize concatenation before maxpool in the F graph for comparison",
 	)
+	a.add_argument(
+		"--disable-conv-pool", action="store_true",
+		help="write convolution output to main memory before maxpool in the F graph",
+	)
 	args = a.parse_args()
 	export(
 		args.model,
@@ -433,4 +460,5 @@ if __name__ == "__main__":
 		if args.calibration_list
 		else None,
 		fuse_pool=not args.disable_pool_fusion,
+		fuse_conv_pool=not args.disable_conv_pool,
 	)

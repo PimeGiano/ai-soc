@@ -1,6 +1,6 @@
 # 多尺度特征融合与卷积协同加速 SoC
 
-真实PicoRV32运行裸机C，通过可配置INT8卷积加速器执行YOLOv3-tiny / YOLOv4-tiny。核心设计将“2×最近邻上采样 → 通道拼接 → 卷积”改成双源取数、输入尺度转换与片上散写，省去完整上采样和拼接张量的主存物化。硬件按描述符运行，同一RTL用于两个模型。当前还包含四路分bank、X/W双缓冲预取、1KiB指令缓存与独立2×2池化硬件。
+真实PicoRV32运行裸机C，通过可配置INT8卷积加速器执行YOLOv3-tiny / YOLOv4-tiny。核心设计将“2×最近邻上采样 → 通道拼接 → 卷积”改成双源取数、输入尺度转换与片上散写，省去完整上采样和拼接张量的主存物化。硬件按描述符运行，同一RTL用于两个模型。当前还包含四路分bank、X/W 独立双槽预取、跨空间 tile 权重复用、卷积输出池化、1 KiB 指令缓存和独立 2×2 池化引擎。
 
 ## 文档
 
@@ -48,7 +48,7 @@ B0是已实现的纯CPU卷积路径，完整模型仿真很慢；quick验证小�
 
 ## 实验与证据
 
-- [性能与消融](docs/performance.md) 给出当前拼接池化的开关对照、历史优化前后数据及计数口径。
+- [性能与消融](docs/performance.md) 给出跨 tile 权重复用、卷积输出池化和拼接池化的消融与计数口径。
 - [实现与复现](docs/implementation.md) 列出源码入口、验证范围与复跑命令。
 - [系统接线](docs/interface-guide.md) 和 [接口规范](docs/interfaces.md) 记录 RTL 连接、寄存器和描述符。
 - [已有日志汇总](results/summary.md) 对应目录中保存的测试和模型结果。
@@ -59,7 +59,7 @@ M 图由 CPU 物化上采样和拼接，再提交普通卷积。F 图用双源�
 
 ## 项目结构
 
-项目按职责直接使用 `rtl/`、`firmware/`、`tb/`、`scripts/`、`spec/`、`data/`、`results/`、`docs/`。卷积和池化引擎位于 `rtl/det_accelerator/`，由同名顶层接入 SoC。spec生成C/SV常量。卷积 scratch 为 25.5 KiB。X 每槽 8 KiB，W 每槽 2,304 B，各有两个槽，每槽四个 bank。P 为 4 KiB，O 为 1 KiB。1KiB指令缓存另有192B标签和32B有效位，不计入卷积scratch。双缓冲自动启用；旧FLAGS.bit1仍为保留位并拒绝。
+项目按职责直接使用 `rtl/`、`firmware/`、`tb/`、`scripts/`、`spec/`、`data/`、`results/`、`docs/`。卷积和池化引擎位于 `rtl/det_accelerator/`，由同名顶层接入 SoC。spec生成C/SV常量。卷积 scratch 默认为 29.5 KiB。X 每槽 8 KiB，W 每槽 2,304 B，各有两个槽，每槽四个 bank。P 为两个 4 KiB 分区，O 为 1 KiB。1KiB指令缓存另有192B标签和32B有效位，不计入卷积scratch。双缓冲自动启用；旧FLAGS.bit1仍为保留位并拒绝。
 
 旧GEMM/MNIST代码、报告、数据和设计归档已删除。当前源码、框图、接口与脚本统一围绕目标检测主线。
 

@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 import numpy as np
 from memory import Image
-from reference import conv, materialize
+from reference import conv, materialize, maxpool
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build"
@@ -12,10 +12,10 @@ image = Image()
 jobs = []
 
 
-def case(x, w, q, stride, pads, fusion=None, expected_error=0, change=None):
+def case(x, w, q, stride, pads, fusion=None, expected_error=0, change=None, pool_output=False):
 	ho = (x.shape[0] + pads[0] + pads[1] - w.shape[1]) // stride + 1
 	wo = (x.shape[1] + pads[2] + pads[3] - w.shape[2]) // stride + 1
-	expected = conv(x, w, q, stride, pads)
+	out_h, out_w = ((ho + 1) // 2, (wo + 1) // 2) if pool_output else (ho, wo)
 	if fusion:
 		low, high, m0, s0, m1, s1, order = fusion
 		f = [
@@ -37,7 +37,7 @@ def case(x, w, q, stride, pads, fusion=None, expected_error=0, change=None):
 	else:
 		fa = 0
 		src = image.put(x.tobytes())
-	dst = image.put(bytes([0x55]) * (expected.size + 4))
+	dst = image.put(bytes([0x55]) * (out_h * out_w * w.shape[0] + 4))
 	wa = image.put(w.tobytes())
 	qa = image.put(q.astype("<i4").tobytes())
 	act = int(r.integers(0, 3))
@@ -46,6 +46,8 @@ def case(x, w, q, stride, pads, fusion=None, expected_error=0, change=None):
 	# Rebuild both q block and expected after selecting activation.
 	qa = image.put(q.astype("<i4").tobytes())
 	expected = conv(x, w, q, stride, pads)
+	if pool_output:
+		expected = maxpool(expected, 2, 2)
 	tic = int(r.choice([4, 8, 16]))
 	toc = int(r.choice([4, 8, 16]))
 	d = [
@@ -67,7 +69,7 @@ def case(x, w, q, stride, pads, fusion=None, expected_error=0, change=None):
 		tic,
 		toc,
 		act,
-		5 if fusion else 1,
+		1 | (4 if fusion else 0) | (8 if pool_output else 0),
 		fa,
 	] + [0] * 7
 	assert len(d) == 32

@@ -2,7 +2,8 @@
 
 module det_accelerator #(
 	parameter ENABLE_PREFETCH = 1,
-	parameter ENABLE_BANKED_GATHER = 1
+	parameter ENABLE_BANKED_GATHER = 1,
+	parameter ENABLE_TILE_PAIR = 1
 ) (
 	input wire clk, rst,
 	input wire reg_valid,
@@ -30,7 +31,8 @@ module det_accelerator #(
 
 	det_conv_scheduler #(
 		.ENABLE_PREFETCH(ENABLE_PREFETCH),
-		.ENABLE_BANKED_GATHER(ENABLE_BANKED_GATHER)
+		.ENABLE_BANKED_GATHER(ENABLE_BANKED_GATHER),
+		.ENABLE_TILE_PAIR(ENABLE_TILE_PAIR)
 	) conv_engine (
 		.clk(clk),
 		.rst(rst),

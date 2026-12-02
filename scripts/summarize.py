@@ -66,9 +66,19 @@ for model in ["yolov3-tiny", "yolov4-tiny"]:
 			f"| {model} | {m['cycles']:,} | {f['cycles']:,} | {1 - f['cycles'] / m['cycles']:.2%} |"
 		)
 	if "reference" in a and "reference" in b:
-		assert [x["hash"] for x in a["reference"]["layers"]] == [
-			x["hash"] for x in b["reference"]["layers"]
-		], model
+		m_ref, f_ref = a["reference"], b["reference"]
+		if "operator_layers" in m_ref and "operator_layers" in f_ref:
+			m_layers, f_layers = m_ref["operator_layers"], f_ref["operator_layers"]
+		else:
+			m_layers, f_layers = m_ref["layers"], f_ref["layers"]
+		m_hashes = {x["layer"]: x["hash"] for x in m_layers}
+		f_hashes = {x["layer"]: x["hash"] for x in f_layers}
+		shared = m_hashes.keys() & f_hashes.keys()
+		assert shared and all(m_hashes[i] == f_hashes[i] for i in shared), model
+		if "operator_layers" in m_ref:
+			for pool, conv in f_ref.get("conv_pool_fusions", []):
+				assert pool in shared and conv in m_hashes, (model, conv, pool)
+
 	models[model] = {
 		"comparison": results,
 		"variants": {
@@ -98,6 +108,7 @@ for name in [
 	"stress_delay15.log",
 	"ablation_serial.log",
 	"ablation_no_prefetch.log",
+	"ablation_no_tile_pair.log",
 	"smoke_ordinary.log",
 	"smoke_fused.log",
 	"smoke_cpu.log",
@@ -130,7 +141,7 @@ lines = [
 	"",
 	*tests,
 	"",
-	"普通/融合RTL覆盖151组有效任务及7组非法任务，另验证对齐拒绝、busy拒绝、W1C、随机等待和任务中复位重跑（含后台预取）。另有7组容量/行旋转/融合跨源压力测试、串行取数/关闭预取消融，以及独立指令缓存冲突/失效/等待/复位测试。输入转换器2048样本含背压/复位；真实CPU小图包含普通卷积、融合和纯CPU基线。完整模型每层由CPU哈希和测试平台逐字节双重检查。",
+	"普通/融合RTL覆盖151组有效任务及7组非法任务，另验证对齐拒绝、busy拒绝、W1C、随机等待和任务中复位重跑（含后台预取）。另有12组容量、成对分块、输入/输出融合与故障压力测试，以及串行取数、关闭预取和关闭成对调度的消融，以及独立指令缓存冲突/失效/等待/复位测试。输入转换器2048样本含背压/复位；真实CPU小图包含普通卷积、融合和纯CPU基线。完整模型每层由CPU哈希和测试平台逐字节双重检查。",
 	"",
 	"## 融合子图：M物化 / F融合",
 	"",
@@ -158,7 +169,7 @@ lines = [
 	"",
 	"## 资源与未达目标",
 	"",
-	"已完成Yosys层次/进程/存储收集/结构检查；保留RAM，实际 scratch 25.5 KiB，X/W双slot、每slot四路bank，后台预取与计算重叠；CPU指令缓存数据/标签/有效位另计1248B。synthesis.json为RTL级算子统计，不是门级面积/时序。",
+	"已完成Yosys层次/进程/存储收集/结构检查；保留RAM，默认卷积 scratch 29.5 KiB，X/W 独立双槽，P 支持两个空间 tile，后台预取与计算重叠；CPU指令缓存数据/标签/有效位另计1248B。synthesis.json为RTL级算子统计，不是门级面积/时序。",
 	"",
 	"性能研究目标为子图数据流量减少30%、周期减少15%；是否达标见summary.json各模型comparison中的布尔字段，不能将功能通过写为所有性能达标。CPU物化路径也使用精确查表优化，因此当前M/F差异不可套用旧版百分比。完整B0仅做小图，未测完整模型CPU周期。",
 	"",

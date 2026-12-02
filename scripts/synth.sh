@@ -33,7 +33,7 @@ def collect(module, names, words, copies, prefix=""):
 		scratch[prefix + name] = {**entry, "instances": copies}
 
 
-collect(datapath, ["psum"], 1024, 1)
+collect(datapath, ["psum"], 2048, 1)
 collect(datapath, ["obuf"], 256, 1)
 for store, words in [("input_store", 512), ("weight_store", 144)]:
 	banks = [cell["type"] for name, cell in tile_buffer.items() if name.endswith("." + store)]
@@ -42,7 +42,7 @@ for store, words in [("input_store", 512), ("weight_store", 144)]:
 	assert len(bank_names) == 4, (store, bank_names)
 	collect(banks[0], bank_names, words, len(banks), store + "/")
 scratch_bytes = sum(m["WIDTH"] * m["SIZE"] // 8 * m["instances"] for m in scratch.values())
-assert scratch_bytes == 26112
+assert scratch_bytes == 30208
 data, _ = json.JSONDecoder().raw_decode(p[p.rfind("\n{") + 1 :])
 Path("results/synthesis.json").write_text(
 	json.dumps(

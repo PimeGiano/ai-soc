@@ -67,17 +67,17 @@ cpu_rdata = hit ? words[index] : bus_rdata;
 | det_conv_descriptor | 主/融合描述符的地址、参数和容量检查 |
 | det_conv_counters | 计数和卷积 CSR 读回 |
 | det_conv_tile_buffer | X/W 两槽的物理地址、bank 冲突检测及操作数收集 |
-| det_conv_datapath | 部分和与输出 SRAM、4×4 MAC 和输出定点转换 |
-| tile_prefetch | 后台下一 Cin 块取数 |
+| det_conv_datapath | 部分和与输出 SRAM、4×4 MAC、输出定点转换和可选的 2×2 MaxPool |
+| tile_prefetch | 后台准备下一工作项的 X，按调度装载 W |
 | fuse_requant | 前台融合输入转换及握手 |
 
-前台和后台均把逻辑索引交给 `det_conv_tile_buffer`，由它生成 2 位 bank 编号和 bank 内字地址（X 为 9 位，W 为 8 位）。前台读写活动槽，后台写非活动槽。每槽 X 的四个 bank 合计 36 位读地址，W 合计 32 位，两者各返回 128 位读数据，收集后形成两个各 32 位的操作数向量。
+前台和后台均把逻辑索引交给 `det_conv_tile_buffer`，由它生成 2 位 bank 编号和 bank 内字地址（X 为 9 位，W 为 8 位）。前台读写活动槽，后台写非活动槽。X 和 W 独立选槽，成对 tile 可以保持 W 槽不变。每槽 X 的四个 bank 合计 36 位读地址，W 合计 32 位，两者各返回 128 位读数据，收集后形成两个各 32 位的操作数向量。
 
-P 使用 10 位地址和 32 位部分和。O 使用 8 位字地址，在 RESULT 阶段写选定字节，WRITE_OUT 阶段给调度器提供 32 位字，由调度器根据地址与剩余通道数产生外部字节选通。
+P 使用 11 位地址和 32 位部分和，高位选择组内空间 tile。O 使用 8 位字地址，RESULT 根据输出模式直接写入量化结果或用同一地址读改写 2×2 窗口的最大值。WRITE_OUT 阶段复用该读端口，由调度器按目的地址和剩余通道数生成 DMA 字节选通。
 
 融合输入请求的字段是：cfg_valid(1)、m0/m1(各31)、s0/s1(各6)、in_valid(1)、src_id(1)、in_data(8)、in_token(16，固定0)、out_ready(1)。应答是cfg_ready/in_ready/out_valid（各1）、out_data(8)；out_token(16)未接使用者。
 
-预取配置字段是：start/consume/fused（各1）；src/weight/src0/src1/width0/width1/channels0/channels1/order（各32）；multiplier0/1（各31）、shift0/1（各6）；height/width/cin/cout/kh/kw/tic/toc/next_ic/oc/xh/xw/ytop/xtop（各32）。busy/done为各1位；读请求read_valid/read_addr为1/32，返回read_ready/read_data为1/32；写侧x_write/w_write/write_index/write_data/write_strobe为1/1/13/32/4。
+预取配置字段是：start/consume/fused/load_weights（各1）；src/weight/src0/src1/width0/width1/channels0/channels1/order（各32）；multiplier0/1（各31）、shift0/1（各6）；height/width/cin/cout/kh/kw/tic/toc/x_ic/w_ic/oc/xh/xw/ytop/xtop（各32）。busy/done为各1位；读请求read_valid/read_addr为1/32，返回read_ready/read_data为1/32；写侧x_write/w_write/write_index/write_data/write_strobe为1/1/13/32/4。
 
 ### det_accelerator的全部外部端口
 
