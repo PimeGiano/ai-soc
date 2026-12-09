@@ -164,6 +164,32 @@ static void upsample(const uint32_t *o)
 		}
 }
 
+static int on_accelerator(const uint32_t *o, uint32_t mode)
+{
+	return mode != 2 && (o[0] == 1 || o[0] == 6 || (o[0] == 2 && o[18] == 2));
+}
+
+static void copy_tensor(uint32_t address, uint32_t bytes, int to_accel)
+{
+	if (det_copy(address, bytes, to_accel))
+		die("tensor copy");
+}
+
+static void require_cpu_tensor(const uint32_t *ops, const uint32_t *current,
+	uint32_t address, uint32_t mode)
+{
+	// No writes alias another tensor in the exported graph. Sources with
+	// no producer are initialized in CPU memory by the input image.
+	while (current != ops) {
+		current -= 24;
+		if (current[3] == address) {
+			if (on_accelerator(current, mode))
+				copy_tensor(address, current[16], 0);
+			return;
+		}
+	}
+}
+
 int main(void)
 {
 	const uint32_t *h = (const uint32_t *)0x01008000u;
@@ -175,7 +201,8 @@ int main(void)
 		die("version");
 	const uint32_t *ops = (const uint32_t *)h[2];
 	uint32_t mode = h[3], profile = h[7];
-	int whole = profile == 1, per_layer = profile == 2;
+	int whole = profile == 1 || profile == 3, per_layer = profile >= 2;
+	det_set_polling(h[8] != 0);
 
 	if (whole) {
 		det_fence();
@@ -186,9 +213,16 @@ int main(void)
 		const uint32_t *o = ops + i * 24;
 		uint32_t roi = per_layer ? 0x1000 + i : o[20];
 
-		if (roi && !whole) {
+		if (roi && (!whole || per_layer)) {
 			det_fence();
 			*(volatile uint32_t *)0x20000008u = 0x80000000u | roi;
+		}
+
+		int hardware = on_accelerator(o, mode);
+		if (!hardware && mode != 2) {
+			require_cpu_tensor(ops, o, o[1], mode);
+			if (o[0] == 3)
+				require_cpu_tensor(ops, o, o[2], mode);
 		}
 
 		if (o[0] == 1) {
@@ -215,8 +249,11 @@ int main(void)
 		else
 			die("op");
 
+		if (!hardware && mode != 2)
+			copy_tensor(o[3], o[16], 1);
+
 		uint32_t end_roi = per_layer ? roi : o[21];
-		if (end_roi && !whole) {
+		if (end_roi && (!whole || per_layer)) {
 			det_fence();
 			*(volatile uint32_t *)0x20000008u = end_roi;
 		}
@@ -230,6 +267,9 @@ int main(void)
 	// Verification and printing are outside all measurement regions.
 	for (uint32_t i = 0; i < h[1]; i++) {
 		const uint32_t *o = ops + i * 24;
+
+		if (on_accelerator(o, mode))
+			copy_tensor(o[3], o[16], 0);
 
 		if (det_hash((const int8_t *)o[3], o[16]) != o[15]) {
 			text("layer ");

@@ -102,4 +102,10 @@
 #define POOL_REG_Q_SHIFT 48u
 #define POOL_REG_CAPABILITIES 52u
 
+#define COPY_BASE 0x10000300u
+#define COPY_REG_ADDR 0u
+#define COPY_REG_LENGTH 4u
+#define COPY_REG_START 8u
+#define COPY_REG_STATUS 12u
+
 #endif

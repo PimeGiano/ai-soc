@@ -1,0 +1,298 @@
+{
+  "equal": {
+    "M": {
+      "id": 7,
+      "cycles": 320282,
+      "cpu_data": {
+        "reads": 3565,
+        "writes": 2938,
+        "read_bytes": 14260,
+        "write_bytes": 3652
+      },
+      "cpu_instr": {
+        "reads": 2710,
+        "writes": 0,
+        "read_bytes": 10840,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 10704,
+        "writes": 1400,
+        "read_bytes": 42816,
+        "write_bytes": 1700
+      },
+      "conv_dma": {
+        "reads": 10704,
+        "writes": 1400,
+        "read_bytes": 42816,
+        "write_bytes": 1700
+      },
+      "pool_dma": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_cpu_port": {
+        "reads": 825,
+        "writes": 0,
+        "read_bytes": 3300,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 825,
+        "read_bytes": 0,
+        "write_bytes": 3300
+      },
+      "waitirq": 109078,
+      "waitirq_with_job": 109072,
+      "mmio_status_reads": 3,
+      "mmio_all": 14,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 7,
+      "mac": 29250,
+      "prefetch_wait": 18386,
+      "busy_mask_cycles": [
+        211078,
+        107530,
+        0,
+        0,
+        1674,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        47900,
+        29500,
+        4125,
+        3535,
+        3400,
+        19070
+      ]
+    },
+    "F": {
+      "id": 7,
+      "cycles": 126340,
+      "cpu_data": {
+        "reads": 9,
+        "writes": 2,
+        "read_bytes": 36,
+        "write_bytes": 8
+      },
+      "cpu_instr": {
+        "reads": 68,
+        "writes": 0,
+        "read_bytes": 272,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 10788,
+        "writes": 1400,
+        "read_bytes": 43152,
+        "write_bytes": 1700
+      },
+      "conv_dma": {
+        "reads": 10788,
+        "writes": 1400,
+        "read_bytes": 43152,
+        "write_bytes": 1700
+      },
+      "pool_dma": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_cpu_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "waitirq": 126102,
+      "waitirq_with_job": 126100,
+      "mmio_status_reads": 1,
+      "mmio_all": 4,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 5,
+      "mac": 29250,
+      "prefetch_wait": 27405,
+      "busy_mask_cycles": [
+        196,
+        126144,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        57432,
+        29500,
+        4125,
+        3535,
+        3400,
+        28152
+      ]
+    }
+  },
+  "unequal": {
+    "M": {
+      "id": 7,
+      "cycles": 405777,
+      "cpu_data": {
+        "reads": 6169,
+        "writes": 3454,
+        "read_bytes": 24676,
+        "write_bytes": 4180
+      },
+      "cpu_instr": {
+        "reads": 3700,
+        "writes": 0,
+        "read_bytes": 14800,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 10704,
+        "writes": 1400,
+        "read_bytes": 42816,
+        "write_bytes": 1700
+      },
+      "conv_dma": {
+        "reads": 10704,
+        "writes": 1400,
+        "read_bytes": 42816,
+        "write_bytes": 1700
+      },
+      "pool_dma": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_cpu_port": {
+        "reads": 825,
+        "writes": 0,
+        "read_bytes": 3300,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 825,
+        "read_bytes": 0,
+        "write_bytes": 3300
+      },
+      "waitirq": 109078,
+      "waitirq_with_job": 109072,
+      "mmio_status_reads": 3,
+      "mmio_all": 14,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 7,
+      "mac": 29250,
+      "prefetch_wait": 18386,
+      "busy_mask_cycles": [
+        296573,
+        107530,
+        0,
+        0,
+        1674,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        47900,
+        29500,
+        4125,
+        3535,
+        3400,
+        19070
+      ]
+    },
+    "F": {
+      "id": 7,
+      "cycles": 126340,
+      "cpu_data": {
+        "reads": 9,
+        "writes": 2,
+        "read_bytes": 36,
+        "write_bytes": 8
+      },
+      "cpu_instr": {
+        "reads": 68,
+        "writes": 0,
+        "read_bytes": 272,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 10788,
+        "writes": 1400,
+        "read_bytes": 43152,
+        "write_bytes": 1700
+      },
+      "conv_dma": {
+        "reads": 10788,
+        "writes": 1400,
+        "read_bytes": 43152,
+        "write_bytes": 1700
+      },
+      "pool_dma": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_cpu_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "waitirq": 126102,
+      "waitirq_with_job": 126100,
+      "mmio_status_reads": 1,
+      "mmio_all": 4,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 5,
+      "mac": 29250,
+      "prefetch_wait": 27405,
+      "busy_mask_cycles": [
+        196,
+        126144,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        57432,
+        29500,
+        4125,
+        3535,
+        3400,
+        28152
+      ]
+    }
+  }
+}

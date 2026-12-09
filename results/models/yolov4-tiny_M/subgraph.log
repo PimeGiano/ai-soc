@@ -1,0 +1,39 @@
+ROI {"id":36,"cycles":8048892,"cpu_data":{"reads":26340,"writes":13154,"read_bytes":105360,"write_bytes":51848},"cpu_instr":{"reads":2055,"writes":0,"read_bytes":8220,"write_bytes":0},"dma":{"reads":669984,"writes":6400,"read_bytes":2679936,"write_bytes":25600},"conv_dma":{"reads":669984,"writes":6400,"read_bytes":2679936,"write_bytes":25600},"pool_dma":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"copy_cpu_port":{"reads":12800,"writes":7200,"read_bytes":51200,"write_bytes":28800},"copy_accel_port":{"reads":7200,"writes":12800,"read_bytes":28800,"write_bytes":51200},"waitirq":7077192,"waitirq_with_job":7077182,"mmio_status_reads":5,"mmio_all":24,"cpu_port_wait":0,"accel_port_wait":0,"mac":5529600,"prefetch_wait":0,"busy_mask_cycles":[971490,7037378,0,0,40024,0,0,0],"conv_phase_cycles":[118848,5568000,1214400,25600,32000,78530]}
+LAYER 0 PASS
+LAYER 1 PASS
+LAYER 2 PASS
+LAYER 3 PASS
+LAYER 4 PASS
+LAYER 5 PASS
+LAYER 6 PASS
+LAYER 7 PASS
+LAYER 8 PASS
+LAYER 9 PASS
+LAYER 10 PASS
+LAYER 11 PASS
+LAYER 12 PASS
+LAYER 13 PASS
+LAYER 14 PASS
+LAYER 15 PASS
+LAYER 16 PASS
+LAYER 17 PASS
+LAYER 18 PASS
+LAYER 19 PASS
+LAYER 20 PASS
+LAYER 21 PASS
+LAYER 22 PASS
+LAYER 23 PASS
+LAYER 24 PASS
+LAYER 25 PASS
+LAYER 26 PASS
+LAYER 27 PASS
+LAYER 28 PASS
+LAYER 29 PASS
+LAYER 32 PASS
+LAYER 33 PASS
+LAYER 34 PASS
+LAYER 35 PASS
+LAYER 36 PASS
+ROI {"id":65533,"cycles":3153605,"cpu_data":{"reads":43404,"writes":38501,"read_bytes":173616,"write_bytes":154004},"cpu_instr":{"reads":425423,"writes":0,"read_bytes":1701692,"write_bytes":0},"dma":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"conv_dma":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"pool_dma":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"copy_cpu_port":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"copy_accel_port":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"waitirq":0,"waitirq_with_job":0,"mmio_status_reads":0,"mmio_all":0,"cpu_port_wait":0,"accel_port_wait":0,"mac":0,"prefetch_wait":0,"busy_mask_cycles":[3153605,0,0,0,0,0,0,0],"conv_phase_cycles":[0,0,0,0,0,0]}
+DETECTION GRAPH PASS
+DETECTION SOC PASS layers=21 boxes=2 cycles=105001292 wall_s=112.359

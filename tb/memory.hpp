@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <cstring>
 
+enum class ImageBank : uint32_t { cpu = 0x80000000, accel = 0x40000000 };
+
 struct Memory {
 	std::vector<uint8_t> code = std::vector<uint8_t>(65536, 0),
 						 data = std::vector<uint8_t>(64 * 1024 * 1024, 0);
@@ -35,7 +37,7 @@ struct Memory {
 				at(a + i) = uint8_t(v >> (8 * i));
 	}
 
-	void load(const std::string &p)
+	void load(const std::string &p, ImageBank bank = ImageBank::accel)
 	{
 		std::ifstream f(p, std::ios::binary);
 		if (!f)
@@ -44,8 +46,14 @@ struct Memory {
 		f.read((char *)&n, 4);
 		for (uint32_t i = 0; i < n; i++) {
 			uint32_t a, l;
-			f.read((char *)&a, 4);
-			f.read((char *)&l, 4);
+			if (!f.read((char *)&a, 4) || !f.read((char *)&l, 4))
+				throw std::runtime_error("truncated memory record");
+			const uint32_t flags = a & 0xc0000000u;
+			a &= 0x3fffffffu;
+			if (flags && !(flags & static_cast<uint32_t>(bank))) {
+				f.ignore(l);
+				continue;
+			}
 			for (uint32_t j = 0; j < l; j++) {
 				char c;
 				f.get(c);

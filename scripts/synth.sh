@@ -5,7 +5,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
 cd "$AI_SOC_ROOT"
 
-mkdir -p build/synth results
+mkdir -p build/synth results/structure
 # Preserve inferred SRAM cells for the structural check.
 accel_rtl=(rtl/det_accelerator/*.sv)
 yosys -Q -T -p "read_verilog -sv -Irtl/det_accelerator ${accel_rtl[*]}; hierarchy -check -top det_accelerator; proc; opt; memory_dff; memory_share; memory_collect; opt_clean; check; write_json build/synth/netlist.json; stat -json" >build/synth/accelerator.log 2>&1
@@ -44,7 +44,7 @@ for store, words in [("input_store", 512), ("weight_store", 144)]:
 scratch_bytes = sum(m["WIDTH"] * m["SIZE"] // 8 * m["instances"] for m in scratch.values())
 assert scratch_bytes == 30208
 data, _ = json.JSONDecoder().raw_decode(p[p.rfind("\n{") + 1 :])
-Path("results/synthesis.json").write_text(
+Path("results/structure/synthesis.json").write_text(
 	json.dumps(
 		{
 			"stage": "RTL process lowering and memory collection; not gate-level area or timing",
@@ -77,7 +77,7 @@ for name, cell in net["modules"]["instruction_cache"]["cells"].items():
 		memories[name] = {key: int(p[key], 2) for key in ["WIDTH", "SIZE", "RD_PORTS", "WR_PORTS"]}
 		assert memories[name]["RD_PORTS"] == memories[name]["WR_PORTS"] == 1
 assert sum(m["WIDTH"] * m["SIZE"] for m in memories.values()) == (1024 + 192) * 8
-Path("results/cache_synthesis.json").write_text(json.dumps({
+Path("results/structure/cache_synthesis.json").write_text(json.dumps({
 	"stage": "RTL structural memory check; not FPGA placement/timing",
 	"memories": memories, "data_bytes": 1024, "tag_bytes": 192, "valid_bytes": 32,
 	"total_storage_bytes": 1248}, indent=2) + "\n")
@@ -91,8 +91,23 @@ from pathlib import Path
 text = Path("build/synth/pool.log").read_text()
 statistics, _ = json.JSONDecoder().raw_decode(text[text.rfind("\n{") + 1:])
 assert statistics["modules"]["\\pool_accelerator"]["num_memory_bits"] == 0
-Path("results/pool_synthesis.json").write_text(json.dumps({
+Path("results/structure/pool_synthesis.json").write_text(json.dumps({
 	"stage": "RTL process/structural check; no FPGA placement/timing",
 	"scratch_bytes": 0, "statistics": statistics}, indent=2) + "\n")
 print("Pool engine structural check PASS; no additional scratch RAM")
 PY_POOL
+
+yosys -Q -T -p 'read_verilog -sv -Irtl rtl/tensor_transfer.sv rtl/native_arbiter.sv; hierarchy -check; proc; opt; memory_collect; check -assert; write_json build/synth/interconnect.json' >build/synth/interconnect.log 2>&1
+python3 - <<'PY_LINK'
+import json
+from pathlib import Path
+
+modules = json.loads(Path("build/synth/interconnect.json").read_text())["modules"]
+summary = {}
+for name in ("tensor_transfer", "native_arbiter"):
+    cells = modules[name]["cells"]
+    assert not any(c["type"].startswith("$mem") for c in cells.values())
+    summary[name] = {"rtl_cells": len(cells), "memory_cells": 0}
+Path("results/structure/interconnect.json").write_text(json.dumps(summary, indent=2) + "\n")
+print("Memory interconnect structural check PASS")
+PY_LINK

@@ -1,0 +1,13 @@
+CASE 0 PASS cycles=354084 compute=95040 reads=15457 writes=4864 load=153412 gather=96000 partial=21120 param=2181 output=39812 control=41559 fast=95040 serial=0 prefetch=125281 overlap=73134 prefetch_wait=39293
+CASE 1 PASS cycles=37344 compute=1088 reads=1437 writes=1024 load=25990 gather=1216 partial=2112 param=527 output=3301 control=4198 fast=1088 serial=0 prefetch=5811 overlap=1024 prefetch_wait=3572
+CASE 2 PASS cycles=202486 compute=31185 reads=10471 writes=1377 load=87544 gather=31500 partial=6930 param=5020 output=11272 control=60220 fast=31185 serial=0 prefetch=91298 overlap=25479 prefetch_wait=59219
+CASE 3 PASS cycles=236102 compute=19584 reads=11449 writes=1280 load=113859 gather=19840 partial=4224 param=1630 output=11471 control=85078 fast=19584 serial=0 prefetch=113481 overlap=19008 prefetch_wait=84202
+CASE 4 PASS cycles=157041 compute=58320 reads=6813 writes=2380 load=26673 gather=58860 partial=11880 param=5052 output=19398 control=35178 fast=58320 serial=0 prefetch=90153 overlap=43759 prefetch_wait=33530
+CASE 5 PASS cycles=172807 compute=58320 reads=7005 writes=2380 load=45646 gather=58860 partial=11880 param=5208 output=19213 control=32000 fast=58320 serial=0 prefetch=85859 overlap=43370 prefetch_wait=30302
+CASE 6 PASS cycles=218209 compute=18360 reads=12059 writes=1200 load=105521 gather=18720 partial=7920 param=577 output=10633 control=74838 fast=18360 serial=0 prefetch=97622 overlap=17280 prefetch_wait=73746
+CASE 7 PASS cycles=110062 compute=29070 reads=4979 writes=760 load=49631 gather=29410 partial=5610 param=5821 output=8120 control=11470 fast=29070 serial=0 prefetch=32932 overlap=17053 prefetch_wait=10382
+CASE 8 PASS cycles=162268 compute=33345 reads=7845 writes=855 load=82854 gather=33735 partial=6435 param=7946 output=9047 control=22251 fast=33345 serial=0 prefetch=48816 overlap=21302 prefetch_wait=21090
+CASE 9 PASS cycles=342 compute=0 reads=32 writes=0 load=0 gather=0 partial=0 param=0 output=0 control=342 fast=0 serial=0 prefetch=0 overlap=0 prefetch_wait=0
+CASE 10 PASS cycles=160827 compute=56700 reads=7113 writes=595 load=48671 gather=57225 partial=11550 param=5043 output=6919 control=31419 fast=56700 serial=0 prefetch=84523 overlap=43417 prefetch_wait=29767
+CASE 11 PASS cycles=1563 compute=1 reads=107 writes=0 load=559 gather=2 partial=0 param=612 output=1 control=389 fast=1 serial=0 prefetch=313 overlap=1 prefetch_wait=0
+DETECTION ACCEL PASS jobs=12 cycles=1818184 delay=15

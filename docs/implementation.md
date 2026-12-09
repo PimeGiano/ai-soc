@@ -6,7 +6,7 @@
 |---|---|---|
 | 模型变成可执行镜像 | [export_model.py](../scripts/export_model.py) | [model.py](../scripts/model.py) 导入模型，[memory.py](../scripts/memory.py) 分配地址，[reference.py](../scripts/reference.py) 计算独立参考 |
 | 裸机启动并解释静态图 | [start.S](../firmware/start.S)、[main.c](../firmware/main.c) | [link.ld](../firmware/link.ld) 对应程序/栈布局，[driver.c](../firmware/driver.c) 提交任务，[postprocess.c](../firmware/postprocess.c) 解码和 NMS |
-| CPU 与两路 DMA 共享主存 | [det_soc_top.sv](../rtl/det_soc_top.sv) | [instruction_cache.sv](../rtl/instruction_cache.sv)、[native_arbiter.sv](../rtl/native_arbiter.sv)，见 [系统接线](interface-guide.md) |
+| 独立内存、跨域搬运与完成事件 | [det_soc_top.sv](../rtl/det_soc_top.sv) | [tensor_transfer.sv](../rtl/tensor_transfer.sv)、[native_arbiter.sv](../rtl/native_arbiter.sv) · [系统接线](interface-guide.md) |
 | 普通或双源卷积 | [det_conv_scheduler.sv](../rtl/det_accelerator/det_conv_scheduler.sv) | [描述符校验](../rtl/det_accelerator/det_conv_descriptor.sv)、[分 bank 取数](../rtl/det_accelerator/det_conv_tile_buffer.sv)、[后台预取](../rtl/det_accelerator/tile_prefetch.sv) |
 | 乘加与量化 | [det_conv_datapath.sv](../rtl/det_accelerator/det_conv_datapath.sv) | [conv_core.sv](../rtl/det_accelerator/conv_core.sv)、[requant.sv](../rtl/det_accelerator/requant.sv) |
 | 普通或分段写回池化 | [pool_accelerator.sv](../rtl/det_accelerator/pool_accelerator.sv) | [池化接口](interfaces.md#22池化引擎)、[融合消融](performance.md#11-论文方法实验消除拼接到最大池化的中间张量) |
@@ -20,7 +20,7 @@
 bash scripts/run_all.sh quick
 ```
 
-该模式运行缓存、池化、转换器、卷积、容量/冲突压力、三路主存仲裁、真实 CPU 小图、融合探针和 Yosys 结构检查，无需下载模型权重。仲裁器定向测试检查三路轮询、背压锁定和复位。卷积与池化分别检查边界、尾通道、非法配置、等待和复位。先读 `results/` 中对应日志的 PASS 与错误计数，再读结构输出。
+该模式运行缓存、独立池化、转换器、卷积、压力用例、轮询仲裁、张量搬运、真实 CPU 小图、融合探针和结构综合，无需下载模型权重。跨域小图覆盖卷积 → CPU 切片 → 硬件池化，分别验证 IRQ 和轮询路径。搬运器定向测试覆盖反向读写、字节尾、无效配置和复位。日志见 [验证目录](../results/tests)。
 
 ## 完整模型与消融
 
@@ -30,7 +30,7 @@ bash scripts/run_model.sh yolov4-tiny F 0 1
 bash scripts/run_model.sh yolov4-tiny F 0 2
 ```
 
-`full` 会获取缺失权重、生成两模型的 M/F 图、测子图和整网并校验检测框；可能需要数分钟至数十分钟。单模型命令的参数依次是模型、模式、附加访存等待上限、ROI 模式。模式 0 观察颈部融合子图，1 测整网，2 记录逐算子区间。解码/NMS 单列。图像预处理、参考检查与打印在推理 ROI 外。
+`full` 会获取缺失权重、生成两模型的 M/F 图、测子图和整网并校验检测框；可能需要数分钟至数十分钟。单模型命令的参数依次是模型、模式、附加访存等待上限、ROI 模式。模式 0 观察颈部融合子图，1 测整网，2 记录逐算子区间，3 同时记录整网和逐算子。解码/NMS 单列。图像预处理、参考检查与打印在推理 ROI 外。
 
 `--disable-pool-fusion` 用于仅改变新增的拼接池化规则，仍保留 F 的颈部融合。开关共用输出目录，保存关闭组的日志和清单后再跑开启组。命令与可核对的对照数值见 [拼接池化实验](performance.md#11-论文方法实验消除拼接到最大池化的中间张量)。
 
@@ -47,3 +47,8 @@ bash scripts/run_model.sh yolov4-tiny F 0 2
 | Yosys 存储和端口检查 | 29.5 KiB 卷积 scratch、单读/单写 bank、池化没有新增 scratch；板级频率和功耗需另测 |
 
 精度流程用 `bash scripts/run_all.sh accuracy`，首次需要下载图像和标注。精度阈值为 0.001，单图演示阈值为 0.25。生成的 [结果汇总](../results/summary.md) 对应已有日志；较新的单项实验以 [性能记录](performance.md) 的独立对照为准。仿真墙钟衡量仿真器耗时，目标机性能用 ROI 周期与完成的总线字节描述。
+
+
+## 独立内存实验
+
+[独立内存与完成通知报告](split-memory-report.md) 包含 16 次整网对照、逐层 CSV、各设备及卷积各阶段周期占比和复现命令。仿真位置参数可对 CPU 内存独立加等待，末位 `irq|poll` 可切换同硬件等待机制。结果目录划分见 [results](../results/README.md)。

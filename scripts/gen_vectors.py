@@ -159,7 +159,8 @@ case(
 )
 image.write(OUT / "vectors.mem")
 (OUT / "jobs.txt").write_text("".join(f"{a} {b} {c} {path} {err}\n" for a, b, c, path, err in jobs))
-(ROOT / "results/vectors.json").write_text(
+(ROOT / "results/tests").mkdir(parents=True, exist_ok=True)
+(ROOT / "results/tests/vectors.json").write_text(
 	json.dumps(
 		{
 			"seed": 20261028,

@@ -7,16 +7,18 @@ class Image:
 		self.next = 0x01010000
 		self.parts = []
 
-	def put(self, data, alignment=16):
+	def put(self, data, alignment=16, bank="both"):
 		data = bytes(data)
 		a = (self.next + alignment - 1) & -alignment
-		self.parts.append((a, data))
+		# Store the destination bank in the otherwise unused high address bits.
+		tag = {"both": 0, "cpu": 0x80000000, "accel": 0x40000000}[bank]
+		self.parts.append((a | tag, data))
 		self.next = a + len(data)
 		assert self.next < 0x04F00000
 		return a
 
-	def words(self, words):
-		return self.put(struct.pack("<" + "I" * len(words), *(int(x) & 0xFFFFFFFF for x in words)))
+	def words(self, words, bank="both"):
+		return self.put(struct.pack("<" + "I" * len(words), *(int(x) & 0xFFFFFFFF for x in words)), bank=bank)
 
 	def write(self, path):
 		with Path(path).open("wb") as f:

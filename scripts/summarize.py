@@ -20,7 +20,7 @@ def rois(path):
 
 
 def data_bytes(r):
-	return sum(r[k]["read_bytes"] + r[k]["write_bytes"] for k in ["cpu_data", "dma"])
+	return sum(r[k]["read_bytes"] + r[k]["write_bytes"] for k in ["cpu_data", "dma", "copy_cpu_port", "copy_accel_port"] if k in r)
 
 
 models = {}
@@ -29,7 +29,7 @@ whole = []
 for model in ["yolov3-tiny", "yolov4-tiny"]:
 	variants = {}
 	for mode in ["M", "F"]:
-		p = base / f"{model}_{mode}"
+		p = base / "models" / f"{model}_{mode}"
 		sub = rois(p / "subgraph.log")
 		wr = rois(p / "whole.log")
 		variant = {"subgraph": sub, "whole": wr}
@@ -88,7 +88,7 @@ for model in ["yolov3-tiny", "yolov4-tiny"]:
 	}
 accuracy = []
 for model in models:
-	p = base / f"{model}_coco/metrics.json"
+	p = base / "accuracy" / f"{model}_coco/metrics.json"
 	if p.exists():
 		x = json.loads(p.read_text())
 		models[model]["accuracy"] = x
@@ -100,6 +100,12 @@ tests = []
 for name in [
 	"pool.log",
 	"cache.log",
+	"arbiter.log",
+	"transfer.log",
+	"smoke_transfer_irq.log",
+	"smoke_transfer_poll.log",
+	"smoke_irq_bad_conv.log",
+	"smoke_irq_bad_pool.log",
 	"converter.log",
 	"accel_delay0.log",
 	"accel_delay3.log",
@@ -121,10 +127,10 @@ for name in [
 	"smoke_slice_word.log",
 	"smoke_slice_tail.log",
 ]:
-	p = base / name
+	p = base / "tests" / name
 	passed = p.exists() and "PASS" in p.read_text() and "FAIL" not in p.read_text()
 	tests.append(f"- {name}: {'PASS' if passed else '未完成'}")
-probe = base / "probe.json"
+probe = base / "tests/probe.json"
 probe_lines = []
 if probe.exists():
 	for name, v in json.loads(probe.read_text()).items():
@@ -141,7 +147,7 @@ lines = [
 	"",
 	*tests,
 	"",
-	"普通/融合RTL覆盖151组有效任务及7组非法任务，另验证对齐拒绝、busy拒绝、W1C、随机等待和任务中复位重跑（含后台预取）。另有12组容量、成对分块、输入/输出融合与故障压力测试，以及串行取数、关闭预取和关闭成对调度的消融，以及独立指令缓存冲突/失效/等待/复位测试。输入转换器2048样本含背压/复位；真实CPU小图包含普通卷积、融合和纯CPU基线。完整模型每层由CPU哈希和测试平台逐字节双重检查。",
+	"普通/融合RTL覆盖151组有效任务及7组非法任务，另验证对齐拒绝、busy拒绝、W1C、随机等待和任务中复位重跑（含后台预取）。另有12组容量、成对分块、输入/输出融合与故障压力测试，以及串行取数、关闭预取和关闭成对调度的消融，以及独立指令缓存冲突/失效/等待/复位测试。输入转换器2048样本含背压/复位；真实 CPU 小图包含普通卷积、融合、跨域复制、IRQ 错误唤醒和纯 CPU 基线。完整模型每层由CPU哈希和测试平台逐字节双重检查。",
 	"",
 	"## 融合子图：M物化 / F融合",
 	"",
@@ -149,7 +155,7 @@ lines = [
 	"|---|---:|---:|---:|---:|---:|---:|",
 	*(rows or ["| 待完整仿真完成 | | | | | | |"]),
 	"",
-	"流量为CPU_DATA+DMA实际完成总线字节，不含取指；原始ROI日志另外给出CPU_IFETCH。包含CPU软件物化、配置、轮询和驱动，排除事后检查/打印。既包含去物化也包含输入尺度转换卸载的综合收益；未用这些数值单独宣称融合映射的纯收益。",
+	"流量为 CPU 数据、卷积与池化 DMA 及搬运器两侧实际完成的总线字节，不含取指；原始ROI日志另外给出CPU_IFETCH。包含CPU软件物化、配置、轮询和驱动，排除事后检查/打印。既包含去物化也包含输入尺度转换卸载的综合收益；未用这些数值单独宣称融合映射的纯收益。",
 	"",
 	"## 整网周期",
 	"",

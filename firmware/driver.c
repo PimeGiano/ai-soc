@@ -35,21 +35,65 @@ void die(const char *s)
 	}
 }
 
+enum { CONV_EVENT = 1u << 3, POOL_EVENT = 1u << 4, COPY_EVENT = 1u << 5 };
+#define COPY ((volatile uint32_t *)COPY_BASE)
+
+static int poll_completion;
+
+void det_set_polling(int enabled)
+{
+	poll_completion = enabled;
+}
+
+static void irq_timer(uint32_t count)
+{
+	__asm__ volatile(".insn r 0x0b, 0, 5, x0, %0, x0" :: "r"(count) : "memory");
+}
+
+static uint32_t wait_job(volatile uint32_t *status, uint32_t event)
+{
+	uint32_t s;
+	if (poll_completion) {
+		uint32_t start = ticks();
+		do {
+			s = *status;
+			if (ticks() - start > 2000000000u)
+				die("poll timeout");
+		} while (s & 1);
+	} else {
+		// PicoRV32 keeps vectoring masked. A level IRQ wakes waitirq even
+		// when the device finished before the CPU reached this instruction.
+		uint32_t pending;
+		irq_timer(2000000000u);
+		__asm__ volatile(".insn r 0x0b, 0, 4, %0, x0, x0" : "=r"(pending) :: "memory");
+		irq_timer(0);
+		if (!(pending & event))
+			die("completion timeout or unexpected IRQ");
+		s = *status;
+		if (s & 1)
+			die("completion while busy");
+	}
+	*status = s & 14u;
+	det_fence();
+	return s;
+}
+
+int det_copy(uint32_t addr, uint32_t size, int to_accel)
+{
+	COPY[COPY_REG_ADDR / 4] = addr;
+	COPY[COPY_REG_LENGTH / 4] = size;
+	det_fence();
+	COPY[COPY_REG_START / 4] = to_accel != 0;
+	uint32_t s = wait_job(&COPY[COPY_REG_STATUS / 4], COPY_EVENT);
+	return (s & 6) == 2 ? 0 : -1;
+}
+
 int det_conv(uint32_t desc)
 {
 	MMIO(DET_REG_DESC_ADDR) = desc;
 	det_fence();
 	MMIO(DET_REG_CTRL) = 1;
-
-	uint32_t start = ticks(), s;
-
-	do {
-		s = MMIO(DET_REG_STATUS);
-
-		if (ticks() - start > 2000000000u)
-			return -3;
-	} while (s & 1);
-	det_fence();
+	uint32_t s = wait_job(&MMIO(DET_REG_STATUS), CONV_EVENT);
 	return (s & 2) && !(s & 12) ? 0 : -(int)(MMIO(DET_REG_ERROR_CODE) + 10);
 }
 
@@ -72,13 +116,7 @@ static int pool_run(uint32_t src, uint32_t dst, uint32_t h, uint32_t w, uint32_t
 	p[POOL_REG_STRIDE / 4] = stride;
 	det_fence();
 	p[POOL_REG_START / 4] = pitch ? 2 : 1;
-	uint32_t start = ticks(), status;
-	do {
-		status = p[POOL_REG_STATUS / 4];
-		if (ticks() - start > 2000000000u)
-			return -3;
-	} while (status & 1);
-	det_fence();
+	uint32_t status = wait_job(&p[POOL_REG_STATUS / 4], POOL_EVENT);
 	return (status & 2) && !(status & 4) ? 0 : -1;
 }
 

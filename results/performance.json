@@ -4,51 +4,51 @@
     "0": {
       "valid_cases": 151,
       "before_cycles": 9946468,
-      "after_cycles": 2422815,
-      "speedup": 4.10533532275473,
-      "log_sha256": "009b190a5c701e213410d7e1b416293f7ff9cc57ef0e362f06fd48edb4c9cc84",
+      "after_cycles": 1681752,
+      "speedup": 5.914348845727551,
+      "log_sha256": "30cb357093d6e870c394f19ade752c5f11582d0224fa8094cd9e4a7d92d35c77",
       "regressed_cases": [],
       "phase_cycles": {
-        "load": 1038471,
+        "load": 577769,
         "gather": 249213,
         "partial": 162261,
         "param": 166910,
         "output": 67621,
-        "control": 738339
+        "control": 457978
       },
       "stage1_cycles": 5561116,
-      "speedup_over_stage1": 2.2953118583135734,
+      "speedup_over_stage1": 3.3067396381868432,
       "pipeline_cycles": {
         "fast_gather": 241325,
         "serial_gather": 0,
-        "prefetch_active": 1015918,
-        "prefetch_mac": 184544,
-        "prefetch_wait": 694071
+        "prefetch_active": 751998,
+        "prefetch_mac": 182821,
+        "prefetch_wait": 413710
       }
     },
     "3": {
       "valid_cases": 151,
       "before_cycles": 10365021,
-      "after_cycles": 2823806,
-      "speedup": 3.6705853730744957,
-      "log_sha256": "9d99f6a96ffdce789d86f2d62da60e6bda263e50281aaa1e3b7c294850cfae29",
+      "after_cycles": 1969827,
+      "speedup": 5.261894064808737,
+      "log_sha256": "51313a593a01035e4913f50a3e2c086036cdc4249c7488981c631e6ce47ade8b",
       "regressed_cases": [],
       "phase_cycles": {
-        "load": 1171415,
+        "load": 650642,
         "gather": 249213,
         "partial": 162261,
-        "param": 224945,
-        "output": 97815,
-        "control": 918157
+        "param": 225594,
+        "output": 97777,
+        "control": 584340
       },
       "stage1_cycles": 5960773,
-      "speedup_over_stage1": 2.1109003238891058,
+      "speedup_over_stage1": 3.026038834882454,
       "pipeline_cycles": {
         "fast_gather": 241325,
         "serial_gather": 0,
-        "prefetch_active": 1189285,
-        "prefetch_mac": 184895,
-        "prefetch_wait": 865455
+        "prefetch_active": 889953,
+        "prefetch_mac": 186968,
+        "prefetch_wait": 531784
       }
     }
   },
@@ -57,41 +57,41 @@
       "M": {
         "subgraph": {
           "before_cycles": 89664648,
-          "after_cycles": 8546396,
-          "speedup": 10.49151572194876,
-          "log_sha256": "a530109f83f5d3f7344d72bd9c32a080512cee049b7354b01711ea5e0c98eb0d",
+          "after_cycles": 8048910,
+          "speedup": 11.139973984054985,
+          "log_sha256": "fd6697b5a011bac56dd7598d155b36e3bfaed06957d4eac0f34fd11e985f3b71",
           "stage1_cycles": 42817362,
-          "speedup_over_stage1": 5.009990409992703
+          "speedup_over_stage1": 5.319647256585053
         },
         "whole": {
           "before_cycles": 487569827,
-          "after_cycles": 43187759,
-          "speedup": 11.289537551601137,
-          "log_sha256": "fb671b40c913564278145f1fb82f5f3076f2c44df439dfe0d6f568253f92b4a2",
+          "after_cycles": 40323568,
+          "speedup": 12.091435633870494,
+          "log_sha256": "d224cb147e277d958033ed263297a31106a870610daac32e8049ded38245fa7b",
           "stage1_cycles": 239976915,
-          "speedup_over_stage1": 5.556595677955876,
+          "speedup_over_stage1": 5.9512817665341515,
           "before_pool_cycles": 91662823,
-          "speedup_over_before_pool": 2.1224260096477803
+          "speedup_over_before_pool": 2.2731823483477456
         }
       },
       "F": {
         "subgraph": {
           "before_cycles": 75971811,
-          "after_cycles": 8011888,
-          "speedup": 9.482385550072593,
-          "log_sha256": "0bfe67bb63c36d1970e91ee3be87d29d97dfdf22fa5b7e6e64e431d3bb634c50",
+          "after_cycles": 7562469,
+          "speedup": 10.045900485674718,
+          "log_sha256": "93beb0b0732d3c022792f482db89f325c00f32a4bf9bc6a3b733fea6adf792cc",
           "stage1_cycles": 32663476,
-          "speedup_over_stage1": 4.076876261874854
+          "speedup_over_stage1": 4.319155027280112
         },
         "whole": {
           "before_cycles": 473876990,
-          "after_cycles": 42653251,
-          "speedup": 11.10998526231916,
-          "log_sha256": "7be6c468254f0dbf4bdd55dcba82f9975c419327ac537150d6ee8b87af29142d",
+          "after_cycles": 39451295,
+          "speedup": 12.011696700957472,
+          "log_sha256": "d81fbe26a06d6a05077c7b19978b23fc447dd21615c1b95bfd15524a8a4bb77b",
           "stage1_cycles": 229823029,
-          "speedup_over_stage1": 5.388171443250598,
+          "speedup_over_stage1": 5.825487579051588,
           "before_pool_cycles": 90438578,
-          "speedup_over_before_pool": 2.1203208637015734
+          "speedup_over_before_pool": 2.2924108828366725
         }
       }
     },
@@ -99,55 +99,60 @@
       "M": {
         "subgraph": {
           "before_cycles": 89662073,
-          "after_cycles": 8546396,
-          "speedup": 10.491214425355436,
-          "log_sha256": "81e5cddda8479304fed82d70f4a60efbbb4929492188feab5d684bb5787e5057",
+          "after_cycles": 8048892,
+          "speedup": 11.139678976932478,
+          "log_sha256": "8d83c66b86be74697bedfb22525422d32668339400c7670b5a38d5fa6aeb0b34",
           "stage1_cycles": 42814787,
-          "speedup_over_stage1": 5.0096891133993795
+          "speedup_over_stage1": 5.3193392332758345
         },
         "whole": {
           "before_cycles": 705396740,
-          "after_cycles": 66329313,
-          "speedup": 10.634766260883781,
-          "log_sha256": "10cd4982dc9263802a0040fec1feda66d887d39fecba49748ea5a43c32f23412",
+          "after_cycles": 63749498,
+          "speedup": 11.06513403446722,
+          "log_sha256": "558f5403e1a8459f5d7a8b6c9b826a34a39e32fb1a311e6854988f611aa49c0b",
           "stage1_cycles": 414584720,
-          "speedup_over_stage1": 6.2503997290006605,
+          "speedup_over_stage1": 6.5033409361121555,
           "before_pool_cycles": 95680736,
-          "speedup_over_before_pool": 1.4425105835183307
+          "speedup_over_before_pool": 1.5008861089384578
         }
       },
       "F": {
         "subgraph": {
           "before_cycles": 75971811,
-          "after_cycles": 8011888,
-          "speedup": 9.482385550072593,
-          "log_sha256": "f671f276f0a5ea25a724fac695ff1744612aeb12ec3c12fea521c001192865fc",
+          "after_cycles": 7562469,
+          "speedup": 10.045900485674718,
+          "log_sha256": "e40d3ddbe0c8f0be5e51937ba89808f98ead7bb4c3918af783b9f5a6b75d6d35",
           "stage1_cycles": 32663476,
-          "speedup_over_stage1": 4.076876261874854
+          "speedup_over_stage1": 4.319155027280112
         },
         "whole": {
           "before_cycles": 691706478,
-          "after_cycles": 65794805,
-          "speedup": 10.513086527120189,
-          "log_sha256": "94988881b2b549a8ba7678511e454c61cb7c5b2286c0ca43c013c868b18d602c",
+          "after_cycles": 54587392,
+          "speedup": 12.671542872024368,
+          "log_sha256": "6051c5d7c3aa43c0d8a86fae01e00393a08ca4ffbd0e629400278d386fe6d6ae",
           "stage1_cycles": 404433409,
-          "speedup_over_stage1": 6.146889697446477,
+          "speedup_over_stage1": 7.408916128471571,
           "before_pool_cycles": 94456491,
-          "speedup_over_before_pool": 1.4356223261091814
+          "speedup_over_before_pool": 1.730371932771582
         }
       }
     }
   },
   "ablations": {
     "serial": {
-      "cycles": 2729812,
-      "enabled_cycles": 2422815,
-      "speedup": 1.1267108714449927
+      "cycles": 2131774,
+      "enabled_cycles": 1681752,
+      "speedup": 1.267591178723141
     },
     "no_prefetch": {
-      "cycles": 2847921,
-      "enabled_cycles": 2422815,
-      "speedup": 1.1754595377690826
+      "cycles": 2286260,
+      "enabled_cycles": 1681752,
+      "speedup": 1.3594513340849306
+    },
+    "no_tile_pair": {
+      "cycles": 2232430,
+      "enabled_cycles": 1681752,
+      "speedup": 1.3274430474885714
     }
   }
 }

@@ -110,5 +110,12 @@
     "Q_MULT": 44,
     "Q_SHIFT": 48,
     "CAPABILITIES": 52
+  },
+  "copy_base": 268436224,
+  "copy_registers": {
+    "ADDR": 0,
+    "LENGTH": 4,
+    "START": 8,
+    "STATUS": 12
   }
 }

@@ -7,32 +7,41 @@ module det_soc_top #(
 ) (
 	input wire clk, rst,
 	output wire trap,
-	output wire mem_valid,
-	output wire [31:0] mem_addr, mem_wdata,
-	output wire [3:0] mem_wstrb,
-	input wire mem_ready,
-	input wire [31:0] mem_rdata,
-	output wire mem_dma, mem_instr
+	output wire cpu_mem_valid,
+	output wire [31:0] cpu_mem_addr, cpu_mem_wdata,
+	output wire [3:0] cpu_mem_wstrb,
+	input wire cpu_mem_ready,
+	input wire [31:0] cpu_mem_rdata,
+	output wire cpu_mem_instr, cpu_mem_copy,
+	output wire accel_mem_valid,
+	output wire [31:0] accel_mem_addr, accel_mem_wdata,
+	output wire [3:0] accel_mem_wstrb,
+	input wire accel_mem_ready,
+	input wire [31:0] accel_mem_rdata,
+	output wire [2:0] accel_mem_grant, job_busy, job_irq
 );
 
 	wire cv, cr, ci, cbv, cbr;
 	wire [31:0] ca, cw, cd, cbd;
 	wire [3:0] cs;
-	wire reg_select = ca[31:8] == 24'h100001;
+	wire conv_select = ca[31:8] == 24'h100001;
 	wire pool_select = ca[31:8] == 24'h100002;
-	wire rr, pool_rr;
-	wire [31:0] rd, pool_rd;
+	wire copy_select = ca[31:8] == 24'h100003;
+	wire rr, pool_rr, copy_rr, cpu_ready;
+	wire [31:0] rd, pool_rd, copy_rd;
 
-	wire dv, dr, pool_dv, pool_dr, cpu_mem_ready;
-	wire [31:0] da, dw, pool_da, pool_dw;
-	wire [3:0] ds, pool_ds;
-	wire [2:0] mem_grant;
+	wire dv, dr, pool_dv, pool_dr, copy_cv, copy_av, copy_cr, copy_ar;
+	wire [31:0] da, dw, pool_da, pool_dw, copy_addr, copy_data;
+	wire [3:0] ds, pool_ds, copy_cs, copy_as;
+	wire [1:0] cpu_grant;
 	/* verilator lint_off PINCONNECTEMPTY */
 	picorv32 #(
 		.ENABLE_FAST_MUL(1),
 		.ENABLE_DIV(1),
 		.ENABLE_COUNTERS(1),
-		.ENABLE_IRQ(0),
+		.ENABLE_IRQ(1),
+		.MASKED_IRQ(32'hffffffc6),
+		.LATCHED_IRQ(32'h00000001),
 		.COMPRESSED_ISA(0),
 		.PROGADDR_RESET(0),
 		.STACKADDR(32'h05000000)
@@ -60,7 +69,7 @@ module det_soc_top #(
 		.pcpi_rd(32'b0),
 		.pcpi_wait(1'b0),
 		.pcpi_ready(1'b0),
-		.irq(32'b0),
+		.irq({26'b0, job_irq, 3'b0}),
 		.eoi(),
 		.trace_valid(),
 		.trace_data()
@@ -89,28 +98,39 @@ module det_soc_top #(
 		end
 	endgenerate
 
-	// CPU CSR transactions complete locally and do not consume a memory grant.
-	assign cbr = reg_select ? rr : (pool_select ? pool_rr : cpu_mem_ready);
-	assign cbd = reg_select ? rd : (pool_select ? pool_rd : mem_rdata);
+	// Device registers are local to the CPU. Data move only via explicit copies.
+	assign cbr = conv_select ? rr : pool_select ? pool_rr : copy_select ? copy_rr : cpu_ready;
+	assign cbd = conv_select ? rd : pool_select ? pool_rd : copy_select ? copy_rd : cpu_mem_rdata;
 
-	native_arbiter arb (
-		.clk(clk),
-		.rst(rst),
-		.m_valid({pool_dv, dv, cbv && !reg_select && !pool_select}),
-		.m_addr({pool_da, da, ca}),
-		.m_wdata({pool_dw, dw, cw}),
-		.m_wstrb({pool_ds, ds, cs}),
-		.m_ready({pool_dr, dr, cpu_mem_ready}),
-		.grant(mem_grant),
-		.s_valid(mem_valid),
-		.s_addr(mem_addr),
-		.s_wdata(mem_wdata),
-		.s_wstrb(mem_wstrb),
-		.s_ready(mem_ready)
+	native_arbiter #(.MASTERS(2)) cpu_arb (
+		.clk(clk), .rst(rst),
+		.m_valid({copy_cv, cbv && !conv_select && !pool_select && !copy_select}),
+		.m_addr({copy_addr, ca}), .m_wdata({copy_data, cw}), .m_wstrb({copy_cs, cs}),
+		.m_ready({copy_cr, cpu_ready}), .grant(cpu_grant),
+		.s_valid(cpu_mem_valid), .s_addr(cpu_mem_addr), .s_wdata(cpu_mem_wdata),
+		.s_wstrb(cpu_mem_wstrb), .s_ready(cpu_mem_ready)
+	);
+	assign cpu_mem_copy = cpu_grant[1];
+	assign cpu_mem_instr = cpu_grant[0] && ci;
+
+	native_arbiter accel_arb (
+		.clk(clk), .rst(rst),
+		.m_valid({copy_av, pool_dv, dv}),
+		.m_addr({copy_addr, pool_da, da}), .m_wdata({copy_data, pool_dw, dw}),
+		.m_wstrb({copy_as, pool_ds, ds}), .m_ready({copy_ar, pool_dr, dr}),
+		.grant(accel_mem_grant), .s_valid(accel_mem_valid), .s_addr(accel_mem_addr),
+		.s_wdata(accel_mem_wdata), .s_wstrb(accel_mem_wstrb), .s_ready(accel_mem_ready)
 	);
 
-	assign mem_dma = |mem_grant[2:1];
-	assign mem_instr = mem_grant[0] && ci;
+	tensor_transfer transfer (
+		.clk(clk), .rst(rst), .reg_valid(cbv && copy_select),
+		.reg_addr(ca[7:0]), .reg_wdata(cw), .reg_wstrb(cs),
+		.reg_ready(copy_rr), .reg_rdata(copy_rd), .busy(job_busy[2]), .irq(job_irq[2]),
+		.cpu_valid(copy_cv), .accel_valid(copy_av), .mem_addr(copy_addr), .mem_wdata(copy_data),
+		.cpu_wstrb(copy_cs), .accel_wstrb(copy_as),
+		.cpu_ready(copy_cr), .accel_ready(copy_ar), .cpu_rdata(cpu_mem_rdata),
+		.accel_rdata(accel_mem_rdata)
+	);
 
 	det_accelerator #(
 		.ENABLE_PREFETCH(ENABLE_PREFETCH),
@@ -119,7 +139,7 @@ module det_soc_top #(
 	) accel (
 		.clk(clk),
 		.rst(rst),
-		.reg_valid(cbv && reg_select),
+		.reg_valid(cbv && conv_select),
 		.reg_addr(ca[7:0]),
 		.reg_wdata(cw),
 		.reg_wstrb(cs),
@@ -130,7 +150,7 @@ module det_soc_top #(
 		.dma_wdata(dw),
 		.dma_wstrb(ds),
 		.dma_ready(dr),
-		.dma_rdata(mem_rdata),
+		.dma_rdata(accel_mem_rdata),
 		.pool_reg_valid(cbv && pool_select),
 		.pool_reg_ready(pool_rr),
 		.pool_reg_rdata(pool_rd),
@@ -139,6 +159,8 @@ module det_soc_top #(
 		.pool_dma_wdata(pool_dw),
 		.pool_dma_wstrb(pool_ds),
 		.pool_dma_ready(pool_dr),
-		.pool_dma_rdata(mem_rdata)
+		.pool_dma_rdata(accel_mem_rdata),
+		.irq(job_irq[1:0]),
+		.busy(job_busy[1:0])
 	);
 endmodule

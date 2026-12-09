@@ -1,0 +1,32 @@
+{
+  "rtl_sha256": "673dc6d0bccc46b056f8f41bd759bb4c1bc6d415254736e65f0dcbb6affd2123",
+  "files": [
+    "rtl/det_accelerator/banked_scratch.sv",
+    "rtl/det_accelerator/conv_core.sv",
+    "rtl/det_accelerator/det_accelerator.sv",
+    "rtl/det_accelerator/det_conv_counters.sv",
+    "rtl/det_accelerator/det_conv_datapath.sv",
+    "rtl/det_accelerator/det_conv_descriptor.sv",
+    "rtl/det_accelerator/det_conv_scheduler.sv",
+    "rtl/det_accelerator/det_conv_tile_buffer.sv",
+    "rtl/det_accelerator/fuse_requant.sv",
+    "rtl/det_accelerator/pool_accelerator.sv",
+    "rtl/det_accelerator/requant.sv",
+    "rtl/det_accelerator/tile_prefetch.sv",
+    "rtl/det_soc_top.sv",
+    "rtl/instruction_cache.sv",
+    "rtl/native_arbiter.sv",
+    "rtl/tensor_transfer.sv",
+    "rtl/copy_spec.vh",
+    "rtl/det_accelerator/pool_spec.vh",
+    "rtl/det_accelerator/spec.vh",
+    "third_party/picorv32.v"
+  ],
+  "firmware_sha256": "a08b320c117131f7ed68d81835c3fa8ac22fd5136de3fe48243aee9ed3c972ac",
+  "parameters": {
+    "ENABLE_ICACHE": 1,
+    "ENABLE_PREFETCH": 1,
+    "ENABLE_BANKED_GATHER": 1,
+    "ENABLE_TILE_PAIR": 1
+  }
+}

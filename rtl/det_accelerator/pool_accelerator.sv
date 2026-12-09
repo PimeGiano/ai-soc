@@ -14,7 +14,8 @@ module pool_accelerator (
 	output wire [31:0] dma_addr, dma_wdata,
 	output wire [3:0] dma_wstrb,
 	input wire dma_ready,
-	input wire [31:0] dma_rdata
+	input wire [31:0] dma_rdata,
+	output wire irq, job_busy
 );
 	`include "pool_spec.vh"
 
@@ -74,6 +75,8 @@ module pool_accelerator (
 		.result(scaled_max)
 	);
 
+	assign job_busy = busy;
+	assign irq = !busy && (done || error_flag);
 	assign reg_ready = reg_valid && !rst;
 	always @* begin
 		reg_rdata = 0;
@@ -190,6 +193,10 @@ module pool_accelerator (
 					POOL_REG_DST_PITCH: dst_pitch <= reg_wdata;
 					POOL_REG_Q_MULT: q_mult <= reg_wdata;
 					POOL_REG_Q_SHIFT: q_shift <= reg_wdata;
+					POOL_REG_STATUS: begin
+						if (reg_wdata[1]) done <= 0;
+						if (reg_wdata[2]) error_flag <= 0;
+					end
 					POOL_REG_START:
 						if (reg_wdata == 1 || start_strided) begin
 							done <= 0;

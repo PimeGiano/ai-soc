@@ -7,8 +7,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "results"
-baseline = json.loads((BASE / "performance_baseline.json").read_text())
-stage1 = json.loads((BASE / "performance_stage1.json").read_text())
+baseline = json.loads((BASE / "history/performance_baseline.json").read_text())
+stage1 = json.loads((BASE / "history/performance_stage1.json").read_text())
 valid = [
 	i
 	for i, line in enumerate((ROOT / "build/jobs.txt").read_text().splitlines())
@@ -17,9 +17,9 @@ valid = [
 report = {"baseline_commit": baseline["baseline_commit"], "accelerator": {}, "models": {}}
 rows = []
 pool_rows = []
-before_pool = json.loads((BASE / "performance_before_pool.json").read_text())
+before_pool = json.loads((BASE / "history/performance_before_pool.json").read_text())
 for delay in [0, 3]:
-	text = (BASE / f"accel_delay{delay}.log").read_text()
+	text = (BASE / "tests" / f"accel_delay{delay}.log").read_text()
 	assert "DETECTION ACCEL PASS jobs=158" in text
 	current = [
 		dict(zip(["case", "cycles", "compute", "reads", "writes"], map(int, m)))
@@ -80,7 +80,7 @@ for name, variants in baseline["models"].items():
 	for mode, labels in variants.items():
 		report["models"][name][mode] = {}
 		for label, old in labels.items():
-			text = (BASE / f"{name}_{mode}" / f"{label}.log").read_text()
+			text = (BASE / "models" / f"{name}_{mode}" / f"{label}.log").read_text()
 			assert "DETECTION SOC PASS" in text
 			now = {
 				r["id"]: r
@@ -116,7 +116,7 @@ for name, variants in baseline["models"].items():
 ablation_rows = []
 report["ablations"] = {}
 for variant in ["serial", "no_prefetch", "no_tile_pair"]:
-	text = (BASE / f"ablation_{variant}.log").read_text()
+	text = (BASE / "tests" / f"ablation_{variant}.log").read_text()
 	assert "DETECTION ACCEL PASS jobs=158" in text
 	cases = [int(v) for v in re.findall(r"CASE \d+ PASS cycles=(\d+)", text)]
 	assert len(cases) == 158
@@ -132,7 +132,7 @@ for variant in ["serial", "no_prefetch", "no_tile_pair"]:
 (BASE / "performance.md").write_text(
 	"# 性能优化前后对比\n\n基线提交：`"
 	+ baseline["baseline_commit"]
-	+ "`。相同输入、量化、分块与仿真总线条件；当前同时包含供数、预取、指令缓存、CPU算子、独立池化、空间双 tile 权重复用和卷积输出池化优化，速度比是周期比，不是板上FPS。第一轮记录保存在performance_stage1.json。算子汇总仅含151组有效任务，延迟3使用相同种子的事务等待，但事务减少后随机序列与地址对应会改变。\n\n| 场景 | 原始周期 | 第一轮周期 | 当前周期 | 对原始加速 | 对第一轮加速 |\n|---|---:|---:|---:|---:|---:|\n"
+	+ "`。相同输入、量化和分块。历史 SoC 采用共享内存，当前采用独立双端口内存和完成事件，整网速度比包含这些系统差异。当前同时包含供数、预取、指令缓存、CPU算子、独立池化、空间双 tile 权重复用和卷积输出池化优化，速度比是周期比，不是板上FPS。第一轮记录保存在performance_stage1.json。算子汇总仅含151组有效任务，延迟3使用相同种子的事务等待，但事务减少后随机序列与地址对应会改变。\n\n| 场景 | 原始周期 | 第一轮周期 | 当前周期 | 对原始加速 | 对第一轮加速 |\n|---|---:|---:|---:|---:|---:|\n"
 	+ "\n".join(rows)
 	+ "\n\n## 同源码消融（151组有效任务，delay=0）\n\n| 关闭的机制 | 关闭时周期 | 全部开启周期 | 开启带来的加速 |\n|---|---:|---:|---:|\n"
 	+ "\n".join(ablation_rows)

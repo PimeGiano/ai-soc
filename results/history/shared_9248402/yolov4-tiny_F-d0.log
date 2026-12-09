@@ -1,0 +1,34 @@
+ROI {"id":65534,"cycles":54271425,"cpu_data":{"reads":174772,"writes":68386,"read_bytes":699088,"write_bytes":271240},"cpu_instr":{"reads":9608,"writes":0,"read_bytes":38432,"write_bytes":0},"dma":{"reads":4575215,"writes":274627,"read_bytes":18300860,"write_bytes":1027075}}
+LAYER 0 PASS
+LAYER 1 PASS
+LAYER 2 PASS
+LAYER 3 PASS
+LAYER 4 PASS
+LAYER 5 PASS
+LAYER 6 PASS
+LAYER 7 PASS
+LAYER 9 PASS
+LAYER 10 PASS
+LAYER 11 PASS
+LAYER 12 PASS
+LAYER 13 PASS
+LAYER 14 PASS
+LAYER 15 PASS
+LAYER 17 PASS
+LAYER 18 PASS
+LAYER 19 PASS
+LAYER 20 PASS
+LAYER 21 PASS
+LAYER 22 PASS
+LAYER 23 PASS
+LAYER 25 PASS
+LAYER 26 PASS
+LAYER 27 PASS
+LAYER 28 PASS
+LAYER 29 PASS
+LAYER 32 PASS
+LAYER 35 PASS
+LAYER 36 PASS
+ROI {"id":65533,"cycles":3153605,"cpu_data":{"reads":43404,"writes":38501,"read_bytes":173616,"write_bytes":154004},"cpu_instr":{"reads":425423,"writes":0,"read_bytes":1701692,"write_bytes":0},"dma":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0}}
+DETECTION GRAPH PASS
+DETECTION SOC PASS layers=24 boxes=2 cycles=85992691 wall_s=107.306

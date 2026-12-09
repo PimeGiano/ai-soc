@@ -1,33 +1,41 @@
 `timescale 1ns / 1ps
-// Round robin among three native masters. Hold the grant through backpressure.
-module native_arbiter (
+// Each memory port has its own round robin. Lock the grant under backpressure.
+module native_arbiter #(
+	parameter integer MASTERS = 3,
+	localparam integer INDEX_WIDTH = $clog2(MASTERS)
+) (
 	input wire clk, rst,
-	input wire [2:0] m_valid,
-	input wire [95:0] m_addr, m_wdata,
-	input wire [11:0] m_wstrb,
-	output wire [2:0] m_ready, grant,
+	input wire [MASTERS-1:0] m_valid,
+	input wire [MASTERS*32-1:0] m_addr, m_wdata,
+	input wire [MASTERS*4-1:0] m_wstrb,
+	output wire [MASTERS-1:0] m_ready, grant,
 	output wire s_valid,
 	output wire [31:0] s_addr, s_wdata,
 	output wire [3:0] s_wstrb,
 	input wire s_ready
 );
 	reg locked;
-	reg [1:0] owner, last_owner, selected;
+	reg [INDEX_WIDTH-1:0] owner, last_owner, selected;
+	integer candidate;
 
 	always @* begin
 		selected = owner;
+		candidate = 0;
 		if (!locked) begin
-			case (last_owner)
-				2'd0: selected = m_valid[1] ? 2'd1 : (m_valid[2] ? 2'd2 : 2'd0);
-				2'd1: selected = m_valid[2] ? 2'd2 : (m_valid[0] ? 2'd0 : 2'd1);
-				default: selected = m_valid[0] ? 2'd0 : (m_valid[1] ? 2'd1 : 2'd2);
-			endcase
+			selected = last_owner;
+			for (integer offset = MASTERS-1; offset > 0; offset = offset - 1) begin
+				candidate = int'(last_owner) + offset;
+				if (candidate >= MASTERS)
+					candidate = candidate - MASTERS;
+				if (m_valid[candidate])
+					selected = INDEX_WIDTH'(candidate);
+			end
 		end
 	end
 
 	assign s_valid = !rst && m_valid[selected];
-	assign grant = s_valid ? (3'b001 << selected) : 3'b000;
-	assign m_ready = grant & {3{s_ready}};
+	assign grant = s_valid ? (MASTERS'(1) << selected) : '0;
+	assign m_ready = grant & {MASTERS{s_ready}};
 	assign s_addr = m_addr[selected * 32 +: 32];
 	assign s_wdata = m_wdata[selected * 32 +: 32];
 	assign s_wstrb = m_wstrb[selected * 4 +: 4];
@@ -36,7 +44,7 @@ module native_arbiter (
 		if (rst) begin
 			locked <= 0;
 			owner <= 0;
-			last_owner <= 2'd2;
+			last_owner <= INDEX_WIDTH'(MASTERS-1);
 		end else if (s_valid) begin
 			locked <= !s_ready;
 			if (s_ready)

@@ -24,5 +24,6 @@ files.extend(
 result = {
 	str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(set(files))
 }
-(root / "results/source_manifest.json").write_text(json.dumps(result, indent=2) + "\n")
+(root / "results/structure").mkdir(parents=True, exist_ok=True)
+(root / "results/structure/source_manifest.json").write_text(json.dumps(result, indent=2) + "\n")
 print("Manifest:", len(result), "source/config files")

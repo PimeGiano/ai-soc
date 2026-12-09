@@ -10,7 +10,7 @@
 
 先看 [系统数据流](design.md#从图片到检测框)，再运行 [quick](implementation.md#快速验证)。第一次读代码只跟踪一次卷积：图解释器选中算子，驱动提交描述符，DMA 装载 X/W，MAC 更新部分和，硬件写回并置 DONE。弄清这条路径后，再看各项融合如何改变卷积输入、卷积输出和独立池化的地址。
 
-- 想懂系统接线，从 [CPU、MMIO 与三路主存仲裁](interface-guide.md) 开始。
+- 想懂系统接线，从 [CPU、独立内存与 IRQ](interface-guide.md) 开始。
 - 想懂定点和边界，先手算一次跨两个 Cin 块的卷积，再算一次含 −128 的最大池化。
 - 想看优化是否有效，先找同版本开关消融，再区分子图、整网和 CPU 后处理的周期。
 
@@ -65,7 +65,7 @@
 | CPU计算 | 池化的软件回退、部分拼接/切片/上采样、图调度、检测框解码与NMS |
 | 核心 | 4×4广播MAC阵列，INT8乘法、INT32累加 |
 | 本地scratch存储 | X 双槽各 8 KiB、W 双槽各 2,304 B，P 8 KiB、O 1 KiB，共 29.5 KiB；指令缓存另计 |
-| 数据主存 | 测试平台提供64MiB模型数据区，不是64MiB已实现片上SRAM宏 |
+| 数据主存 | 仿真分别提供 64 MiB 的 CPU 和加速器数据区，实际存储类型由板级集成选择 |
 | 执行环境 | Verilator仿真；PicoRV32真的执行编译后的RISC-V指令 |
 | 尚未完成的扩展 | 真实FPGA、物理设计和实际功耗/频率测量 |
 
@@ -189,11 +189,11 @@ ls results
 建议先读这几个文件：
 
 ```bash
-cat results/converter.log
+cat results/tests/converter.log
 # 加速器任务较多，先看最后几行
-tail -n 4 results/accel_delay0.log
-tail -n 4 results/accel_delay3.log
-cat results/smoke_fused.log
+tail -n 4 results/tests/accel_delay0.log
+tail -n 4 results/tests/accel_delay3.log
+cat results/tests/smoke_fused.log
 cat results/summary.md
 ```
 
@@ -224,9 +224,9 @@ bash scripts/run_model.sh yolov3-tiny F 0 0
 - `build/yolov3-tiny_F/manifest.json`：学习形状、地址和尺度的最佳入口。
 - `build/yolov3-tiny_F/model.mem`：被测试平台加载的图/数据镜像。
 - `build/yolov3-tiny_F/checks.txt`：运行后核对卷积输出的位置和参考文件。
-- `results/yolov3-tiny_F/subgraph.log`：当前命令测量融合子图。
-- `results/yolov3-tiny_F/detections.png`：独立整数参考的可视化。
-- `results/yolov3-tiny_F/cpu_boxes.json`：真实CPU解码结果及对照标记。
+- `results/models/yolov3-tiny_F/subgraph.log`：当前命令测量融合子图。
+- `results/models/yolov3-tiny_F/detections.png`：独立整数参考的可视化。
+- `results/models/yolov3-tiny_F/cpu_boxes.json`：真实CPU解码结果及对照标记。
 
 图片由参考工具画出；CPU检测框另由`check_boxes.py`与参考逐项核对，不能仅看PNG就推断硬件已经通过验证。
 
@@ -511,7 +511,7 @@ PY
 - M多出U和C的写入`16+32=48B`，及之后消费U和C的读取48B。
 - F省掉这些完整中间张量的物化，理想源读取下界为20B。
 
-这是**逻辑数据量示意**。实际CPU上采样可能重复读同一源，32位总线一次读4字节，还存在栈、配置、轮询、跨块重读和权重访问，因此实际流量必须看ROI统计。
+这是**逻辑数据量示意**。实际CPU上采样可能重复读同一源，32位总线一次读4字节，还存在栈、配置、跨域搬运、跨块重读和权重访问，因此实际流量必须看ROI统计。
 
 F仍在X中展开当前块。它省掉的是主存中的完整中间图，不是让所有展开和缓冲都消失。
 
@@ -736,9 +736,7 @@ DONE等状态是sticky，不能只等一个短脉冲。W1C表示“写1清除对
 
 DMA在这里表示加速器自主发出读写请求。CPU负责启动任务，之后输入/权重搬运由硬件控制，不需要CPU给每一个元素发加载指令。当前DMA是单事务、非AXI、无突发的简单原生接口。
 
-CPU与DMA都要访问同一模拟主存，`native_arbiter.sv`决定当前服务谁。选定一个事务后，要一直锁定到ready；否则一个等待中的读可能被另一人的地址替换，返回数据就没有可靠归属。
-
-两个主设备同时持续请求时轮流获得服务。CPU反复轮询STATUS也会与DMA发生互连争用，硬件加速不意味着CPU访存完全没有影响。
+CPU 普通访存和卷积/池化 DMA 使用不同的内存端口。CPU 口在 CPU 和搬运器之间轮询，加速器口在卷积、池化和搬运器之间轮询。选中请求后，两边各自锁定到 ready。同一个数值地址在两个内存域指向不同位置，跨域数据由搬运器复制。
 
 ### valid/ready时序必须手画一次
 
@@ -889,7 +887,7 @@ F模式下，导出器识别满足条件的上采样/route/卷积连接，跳过
 | 1 | `tb/soc.cpp`、`Memory.load()` | 加载model.mem，加载firmware.bin到代码区，提供复位/时钟 |
 | 2 | `firmware/start.S` | 设置gp/sp，清bss，调用main |
 | 3 | `firmware/main.c` | 读图头，检查magic/接口版本，遍历操作表 |
-| 4 | `firmware/driver.c::det_conv` | 写MMIO，启动并轮询 |
+| 4 | `firmware/driver.c::det_conv` | 写 MMIO 启动，执行 waitirq，醒来确认状态 |
 | 5 | `rtl/det_soc_top.sv` | 译码、仲裁，连接CPU与加速器 |
 | 6 | `rtl/det_accelerator/det_conv_scheduler.sv`及计算模块 | 搬运、分块、融合、计算、写回 |
 | 7 | `firmware/main.c` | 完成其余算子，事后检查每个操作输出哈希 |
@@ -989,7 +987,7 @@ always @(posedge clk)
 
 主机跑得慢不代表设计每次推理需要更多目标机周期。相反，周期数相同的模型，在不同主机上wall_s可以差很多。
 
-正式性能比较用相同测量边界。whole网络ROI包括CPU软件算子、驱动、轮询和争用，但排除主机预处理、镜像装载、事后验证/打印和单独计时的解码NMS。不能把日志最后总cycles直接填到整网ROI表里。
+正式性能比较用相同测量边界。whole网络ROI包括 CPU 软件算子、驱动、事件等待和显式搬运，但排除主机预处理、镜像装载、事后验证/打印和单独计时的解码NMS。不能把日志最后总cycles直接填到整网ROI表里。
 
 ROI65534是网络区域，65533是解码/NMS区域；融合子图使用各自ID。whole=0与whole=1不嵌套测量，因此要分别运行。
 
@@ -1057,7 +1055,7 @@ YOLOv4-tiny整网M更长，约705.40M周期，相近的局部节省对应约1.94
 
 - 仿真时钟设成某个周期，不证明硬件能满足该周期。
 - 有16个MAC，不证明持续满载，更不能据此直接报告真实TOPS。
-- 64MiB模拟主存，不证明已设计64MiB片上存储。
+- CPU 和加速器内存由仿真分别建模，板级容量和类型依目标器件配置。
 - 结构检查通过，不等于完成工艺映射、布局布线和功耗测量。
 
 这些界限帮助你在报告和答辩中准确说明已经做成什么、证据支持到哪里。
@@ -1124,7 +1122,7 @@ bash scripts/test_accel.sh
 
 ```bash
 bash scripts/test_probe.sh
-cat results/probe.json
+cat results/tests/probe.json
 ```
 
 过关产物：一张M/F数据搬运图，以及你对“未分配完整U/C，但X仍展开”的解释。
@@ -1253,11 +1251,11 @@ PicoRV32 的浮点运算由软件完成。当前后处理为每个检测头缓�
 
 ### 卷积和池化能否同时运行
 
-每层驱动写 MMIO 启动后轮询 busy，完成才返回图循环。相邻卷积和池化之间的交接点是主存中已经写完的张量。实际发生的流水重叠在**卷积内部**，包括操作数收集与上一组 MAC，以及下一 Cin 块预取与当前块计算。 [固件驱动](../firmware/driver.c) · [卷积调度](../rtl/det_accelerator/det_conv_scheduler.sv)
+每层驱动写 MMIO 启动后进入 `waitirq`。事件唤醒后确认状态，再返回图循环。未融合的相邻硬件算子通过加速器内存交接张量。实际发生的流水重叠在**卷积内部**，包括操作数收集与上一组 MAC，以及下一 Cin 块预取与当前块计算。 [固件驱动](../firmware/driver.c) · [卷积调度](../rtl/det_accelerator/det_conv_scheduler.sv)
 
-两个引擎的状态机与 DMA 端点彼此独立。若固件改为异步提交，可重叠运行互不依赖、缓冲区互不覆盖的图任务，也可试验不同帧的双缓冲。两个引擎争用共享 32 位主存口。重叠的收益取决于池化访存能否藏在卷积计算空隙中，需记录两引擎的独占周期、重叠周期、仲裁等待、总周期和按帧处理的吞吐。
+两个引擎的状态机与 DMA 端点彼此独立。若固件改为异步提交，可重叠运行互不依赖、缓冲区互不覆盖的图任务，也可试验不同帧的双缓冲。两个引擎争用同一加速器 32 位内存口。重叠的收益取决于池化访存能否藏在卷积计算空隙中，需记录两引擎的独占周期、重叠周期、仲裁等待、总周期和按帧处理的吞吐。
 
-相邻两层直接流水需要先产出一个完整池化窗口。可先给 YOLOv3-tiny 有单一消费者的卷积→2×2 stride-2 池化做原型，在输出重定标后经过片上 FIFO/行缓冲送池化比较器。这样有机会省下完整中间张量的一次主存写和一次主存读。当前卷积按空间和输出通道分块写回，流接口要处理分块顺序、窗口跨边界、右/下 padding、尾通道及背压。若中间特征还有旁路消费者，需要保留其输出或安排片上多路读取。YOLOv4-tiny 的池化前还有 route 拼接，能否使用该原型取决于图中的实际生产者。NVDLA 也提供卷积数据通路直接馈入池化单元的模式。 [NVDLA 单元说明](https://nvdla.org/hw/v1/ias/unit_description.html)
+当卷积输出只有一个 2×2、stride 2 池化消费者时，卷积引擎在量化后用 O 缓冲直接归约。其他池化由独立引擎执行。 [卷积输出池化实验](performance.md#13-空间权重复用与卷积输出池化)
 
 ### 算子分工与专用单元
 
@@ -1275,7 +1273,7 @@ PicoRV32 的浮点运算由软件完成。当前后处理为每个检测头缓�
 
 ### 原生仲裁与加速器片上内存
 
-本项目同时有**共享主存的互连和加速器本地 SRAM**。CPU 经 MMIO 写描述符地址，卷积 DMA 主动把 X 和 W 搬入双槽分 bank scratch，P/O 暂存部分和与结果。卷积 scratch 共 29.5 KiB。独立池化通过 DMA 逐窗口处理；Conv → MaxPool 融合复用卷积 O 缓冲。CPU 的 CSR 访问由本地译码直接完成。CPU 主存请求、卷积 DMA 和池化 DMA 接入单级三路轮询仲裁。每次完成后从下一路开始扫描，等待时锁定请求方。三路持续有效时每路每轮完成一笔，顶层一拍最多完成一个 32 位字事务。 [SoC 接线](../rtl/det_soc_top.sv) · [仲裁器](../rtl/native_arbiter.sv)
+CPU 内存、加速器内存和加速器本地 scratch 是三种存储角色。CPU 侧放程序、工作区和图元数据。卷积与池化 DMA 在加速器侧取数和写回。局部 X/W/P/O scratch 共 29.5 KiB，服务卷积供数与归约。跨域张量通过搬运器复制，完成事件经 IRQ 唤醒 CPU。 [SoC 接线](interface-guide.md)
 
 | 组织 | 适用条件与代价 |
 |---|---|

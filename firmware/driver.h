@@ -20,6 +20,8 @@ void *memcpy(void *dst, const void *src, size_t n);
 void text(const char *s);
 void num(uint32_t x);
 void die(const char *s);
+void det_set_polling(int enabled);
+int det_copy(uint32_t addr, uint32_t size, int to_accel);
 int det_conv(uint32_t desc);
 int det_pool(uint32_t src, uint32_t dst, uint32_t h, uint32_t w, uint32_t c, uint32_t stride);
 int det_pool_strided(uint32_t src, uint32_t dst, uint32_t h, uint32_t w, uint32_t c,

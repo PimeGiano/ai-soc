@@ -71,7 +71,7 @@ def quant_graph(nodes, image, maxima):
 
 def run(model, size=160, limit=500):
 	base = ROOT / "data/coco"
-	folder = ROOT / "results" / f"{model}_coco"
+	folder = ROOT / "results/accuracy" / f"{model}_coco"
 	folder.mkdir(parents=True, exist_ok=True)
 	nodes = config(ROOT / f"data/{model}.cfg")
 	whash = weights(ROOT / f"data/{model}.weights", nodes)

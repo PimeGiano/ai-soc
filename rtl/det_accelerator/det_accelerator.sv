@@ -26,7 +26,8 @@ module det_accelerator #(
 	output wire [31:0] pool_dma_addr, pool_dma_wdata,
 	output wire [3:0] pool_dma_wstrb,
 	input wire pool_dma_ready,
-	input wire [31:0] pool_dma_rdata
+	input wire [31:0] pool_dma_rdata,
+	output wire [1:0] irq, busy
 );
 
 	det_conv_scheduler #(
@@ -47,7 +48,9 @@ module det_accelerator #(
 		.dma_wdata(dma_wdata),
 		.dma_wstrb(dma_wstrb),
 		.dma_ready(dma_ready),
-		.dma_rdata(dma_rdata)
+		.dma_rdata(dma_rdata),
+		.irq(irq[0]),
+		.job_busy(busy[0])
 	);
 
 	pool_accelerator pool_engine (
@@ -64,6 +67,8 @@ module det_accelerator #(
 		.dma_wdata(pool_dma_wdata),
 		.dma_wstrb(pool_dma_wstrb),
 		.dma_ready(pool_dma_ready),
-		.dma_rdata(pool_dma_rdata)
+		.dma_rdata(pool_dma_rdata),
+		.irq(irq[1]),
+		.job_busy(busy[1])
 	);
 endmodule

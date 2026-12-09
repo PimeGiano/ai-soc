@@ -12,7 +12,7 @@ core
 /data/*.weights
 /data/coco/
 # Bulk generated outputs; keep compact metrics/logs and representative demo PNGs.
-/results/*_coco/*_predictions.json
-/results/*_coco/*.png
+/results/accuracy/*_coco/*_predictions.json
+/results/accuracy/*_coco/*.png
 /results/**/*.bin
-/results/*_M/*.png
+/results/models/*_M/*.png

@@ -32,7 +32,7 @@ def fnv(x):
 def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_conv_pool=True):
 	out = ROOT / f"build/{model}_{mode}"
 	out.mkdir(parents=True, exist_ok=True)
-	result = ROOT / "results" / f"{model}_{mode}"
+	result = ROOT / "results/models" / f"{model}_{mode}"
 	result.mkdir(parents=True, exist_ok=True)
 	nodes = config(ROOT / f"data/{model}.cfg")
 	whash = weights(ROOT / f"data/{model}.weights", nodes)
@@ -67,7 +67,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 	prevaddr = image.put(xin.tobytes())
 
 	def alloc(a):
-		return image.put(a.tobytes())
+		return image.put(a.tobytes(), bank="cpu" if mode == "B0" else "accel")
 
 	def op(
 		t,
@@ -155,7 +155,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 			fused = False
 			if i - 1 in fusion and mode == "F":
 				info = fusion[i - 1]
-				fa = image.words(info["words"])
+				fa = image.words(info["words"], bank="accel")
 				src = 0
 				fused = True
 			th, tw = 8, 8
@@ -184,7 +184,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 				1 | (4 if fused else 0) | (8 if pool_output else 0),
 				fa,
 			] + [0] * 7
-			da = image.words(d)
+			da = image.words(d, bank="cpu" if mode == "B0" else "accel")
 			op(
 				1,
 				src,
@@ -369,13 +369,13 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 			0,
 			0,
 		]
-	ha = image.words(hd)
-	oa = image.words([v for a in ops for v in a])
-	boxesaddr = image.put(bytes(4 + 100 * 24))
+	ha = image.words(hd, bank="cpu")
+	oa = image.words([v for a in ops for v in a], bank="cpu")
+	boxesaddr = image.put(bytes(4 + 100 * 24), bank="cpu")
 	header = [0x44455431, len(ops), oa, 2 if mode == "B0" else 0, len(heads), ha, boxesaddr] + [
 		0
 	] * 9
-	image.parts.append((0x01008000, struct.pack("<16I", *header)))
+	image.parts.append((0x81008000, struct.pack("<16I", *header)))
 	image.write(out / "model.mem")
 	(out / "checks.txt").write_text(
 		"".join(f"{m['address']} {np.prod(m['shape'])} {m['reference']}\n" for m in manifest)

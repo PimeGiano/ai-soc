@@ -1,6 +1,6 @@
 # AI SoC 文档
 
-本项目在 Verilator 中运行 PicoRV32 裸机固件，用共享主存连接卷积和最大池化引擎，执行两个 160×160 INT8 目标检测模型。图融合消除了检测颈部的上采样拼接张量、YOLOv4-tiny 池化前的部分拼接张量，以及 YOLOv3-tiny 部分 Conv → MaxPool 的卷积中间张量。卷积调度还支持相邻空间 tile 共享 W。
+本项目在 Verilator 中运行 PicoRV32 裸机固件，卷积和池化使用独立于 CPU 的张量内存，并以 IRQ 通知任务完成，执行两个 160×160 INT8 目标检测模型。图融合消除了检测颈部的上采样拼接张量、YOLOv4-tiny 池化前的部分拼接张量，以及 YOLOv3-tiny 部分 Conv → MaxPool 的卷积中间张量。卷积调度还支持相邻空间 tile 共享 W。
 
 | 想了解的问题 | 从这里开始 |
 |---|---|
@@ -8,6 +8,7 @@
 | 怎样跑起来，应该看哪些日志？ | [实现与复现](implementation.md) |
 | CPU 的取指、MMIO 和两个 DMA 怎样接到主存？ | [系统接线](interface-guide.md) |
 | 驱动应怎样填寄存器、描述符和图记录？ | [接口规范](interfaces.md) |
+| 内存拆分与完成通知如何测量？ | [独立内存与完成通知实验报告](split-memory-report.md) |
 | 哪些优化已经测过，周期和字节怎么读？ | [性能与消融](performance.md) |
 | 想从小算例入手，逐步读到完整模型？ | [学习指南](learning-guide.md) |
 

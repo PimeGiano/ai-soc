@@ -1,62 +1,37 @@
-# 系统接线：CPU、MMIO、DMA 与主存
-
-本页以 [det_soc_top.sv](../rtl/det_soc_top.sv) 为准。字段、地址和状态码见 [接口规范](interfaces.md)。下面的框图只画请求方向，应答沿选中的原路径返回。
+# 系统接线、独立内存与完成通知
 
 ```mermaid
 flowchart LR
-    C["PicoRV32"] --> IC["取指缓存：命中直接返回"]
-    IC -->|未命中、数据、MMIO| D{"CPU 地址译码"}
-    D -->|0x100001xx| R1["卷积 CSR"]
-    D -->|0x100002xx| R2["池化 CSR"]
-    D -->|其他请求| A["三路轮询仲裁"]
-    CV["卷积 DMA"] --> A
-    P["池化 DMA"] --> A
-    A --> M["mem_*：测试平台主存"]
+    C["PicoRV32"] --> IC["取指缓存"]
+    IC --> D{"CPU 地址译码"}
+    D -->|"本地内存请求"| A["CPU 口 2 路轮询"]
+    A --> CM["CPU 内存"]
+    D -->|"配置"| CV["卷积引擎"]
+    D -->|"配置"| P["池化引擎"]
+    D -->|"配置"| T["张量搬运器"]
+    CV --> B["加速器口 3 路轮询"]
+    P --> B
+    T --> A
+    T --> B
+    B --> AM["加速器内存"]
+    CV -. "完成 / 错误 IRQ3" .-> C
+    P -. "完成 / 错误 IRQ4" .-> C
+    T -. "完成 / 错误 IRQ5" .-> C
 ```
 
-## 沿一次卷积任务读接线
+`det_soc_top` 有两组独立的原生 32 位内存接口。CPU 普通读写只进入 CPU 口，卷积与池化 DMA 只进入加速器口。相同的数值地址在两侧指向不同存储。张量搬运器通过一字暂存寄存器，在一个端口读，在另一个端口写，显式完成跨域复制。 [SoC RTL](../rtl/det_soc_top.sv) · [搬运器 RTL](../rtl/tensor_transfer.sv)
 
-1. 固件先在数据区写好描述符，再通过 MMIO 写 DESC_ADDR、CTRL。地址译码将其送到卷积 CSR。
-2. 卷积 DMA 从数据区读取描述符和张量，经三路轮询仲裁访问外部主存。主存等待期间保持当前请求和载荷，完成拍才推进地址。
-3. 卷积写完输出，STATUS 报告完成，CPU 轮询返回并执行下一条图记录。池化任务经池化 CSR 提交，池化 DMA 接入同一个主存仲裁器。
-4. CPU 取指命中从 I-cache 返回，未命中才发出总线请求。`cpu_instr` 只用于缓存判断和顶层访存统计。
+## 仲裁和完成通知
 
-## 取指命中与共享总线
+- CPU 内存口只在 CPU 和搬运器之间轮询。取指缓存命中在 CPU 侧完成。普通数据访问由 CPU 口服务，卷积 DMA 无法占用此端口。
+- 加速器内存口在卷积、池化和搬运器之间轮询。两个仲裁器各自锁定等待中的事务。内存外设可在同一拍分别完成两条请求。
+- 三个 CSR 窗口由 CPU 地址优先译码，本地返回 ready 和数据。卷积描述符、权重和张量由加速器端口取读。固件在 HAL 函数中启动任务后执行 PicoRV32 的 `waitirq`，从 IRQ 返回后读一次状态并 W1C 清除。事件保持到软件确认，因此即刻完成或即刻报错也可以唤醒。 [CSR 和内存映射](interfaces.md)
 
-`ci` 是PicoRV32的 `mem_instr` 输出，表示CPU当前请求是取指。它在顶层有两个用途：
+PicoRV32 的向量入口保持屏蔽，`waitirq` 直接观察 pending。因此默认驱动能睡眠等待并在下一条指令继续执行。PicoRV32 内建计时器负责超时事件。图解释器按图依赖顺序运行，当前每次提交后等待该任务完成。轮询只用于仿真消融。 [驱动](../firmware/driver.c)
 
-1. `instruction_cache.cpu_instr(ci)`：与地址、写选通一起判断请求能否命中取指缓存。
-2. `assign mem_instr = mem_grant[0] && ci`：标记当前外部请求是否为 CPU 取指，主存仲裁按请求有效位分配端口。
+## 跨域张量流
 
-取指未命中时，CPU 的请求进入主存仲裁。仲裁选中 CPU 后，顶层用 `ci` 标记该请求。
-
-缓存使用以下组合关系（`rtl/instruction_cache.sv`）：
-
-```systemverilog
-bus_valid = cpu_valid && !hit && !rst;
-cpu_ready = !rst && (hit || bus_ready);
-cpu_rdata = hit ? words[index] : bus_rdata;
-```
-
-- 命中：缓存直接给CPU返回指令并完成握手，`cbv=0`，不发起这一次外部读。
-- 未命中：`cbv=cv`，请求到总线，收到返回数据后交给CPU并填入缓存。
-- CPU 数据读写、MMIO 和不可缓存的取指经同一个缓存总线出口进入 CPU 地址译码。
-- 地址 `ca`、写数据 `cw` 和写选通 `cs` 由 CPU 直接送到 CSR 端口和主存仲裁器。I-cache 通过 `cbv` 门控请求，并通过 `cr/cd` 给 CPU 返回命中或总线应答。
-
-缓存容量为256个32位字，共1KiB数据；只缓存64KiB程序窗口内、对齐的指令读取。CPU写程序窗口会使对应缓存行失效。每次miss只填一个32位字，没有突发cache-line refill。
-
-`ENABLE_ICACHE=0` 时直接 `cbv=cv, cr=cbr, cd=cbd`。CPU/缓存图按默认启用配置绘制。
-
-### CPU＋缓存组合的对外接口
-
-| 方向（相对组合） | 名称 | 位宽 | 连接位置 |
-|---|---|---:|---|
-| 输入 | clk、rst | 各1 | 全局时钟复位；CPU的resetn=!rst |
-| 输入 | cbr、cbd | 1、32 | 按地址选择 CSR 或主存应答 |
-| 输出 | cbv | 1 | CPU 地址译码后的 CSR 或 arb.m_valid[0] |
-| 输出 | ca、cw、cs | 32、32、4 | CSR 及主存仲裁器第 0 路载荷 |
-| 输出 | ci | 1 | 顶层外部取指标记逻辑 |
-| 输出 | trap | 1 | 顶层trap输出 |
+原始输入随镜像初始化。CPU 图表、检测头元数据、工作区与栈只由 CPU 使用，卷积描述符、权重和量化参数装入加速器侧。硬件算子之间的结果保留在加速器内存。CPU 软件算子先回读它需要的硬件输出，执行后把结果送到加速器内存供后续使用。逐层校验阶段在推理计时之外，对尚位于加速器侧的输出执行回读，检测头随后从 CPU 侧解码。B0 图全程在 CPU 侧执行。 [图解释器](../firmware/main.c) · [导出器](../scripts/export_model.py)
 
 ## 卷积引擎内部职责
 
@@ -93,43 +68,19 @@ P 使用 11 位地址和 32 位部分和，高位选择组内空间 tile。O 使
 | 输出 | pool_dma_valid、pool_dma_addr、pool_dma_wdata、pool_dma_wstrb | 1、32、32、4 | 池化主存请求 |
 | 输入 | pool_dma_ready、pool_dma_rdata | 1、32 | 池化主存应答 |
 
-SoC 保留两个引擎各自的 CSR 地址窗口和 DMA 仲裁端点。
+两个引擎分别输出 `busy` 和 `irq`，聚合后的 bit0 对应卷积、bit1 对应池化。
 
-## SoC 顶层端口
+## 顶层端口和仿真
 
-相对 `det_soc_top`，共11个命名端口：4个输入、7个输出。没有外部CSR端口，CPU在SoC内部发起CSR访问。
+| 端口 | 位宽 | 含义 |
+|---|---:|---|
+| `clk/rst/trap` | 各 1 | 时钟、同步复位、CPU 异常 |
+| `cpu_mem_valid/addr/wdata/wstrb` | 1/32/32/4 | CPU 内存口请求 |
+| `cpu_mem_ready/rdata` | 1/32 | CPU 内存口完成与读数据 |
+| `accel_mem_valid/addr/wdata/wstrb` | 1/32/32/4 | 加速器内存口请求 |
+| `accel_mem_ready/rdata` | 1/32 | 加速器内存口完成与读数据 |
+| `cpu_mem_instr/cpu_mem_copy` | 各 1 | CPU 端口当前请求分别为取指或搬运 |
+| `accel_mem_grant` | 3 | 从低位起为卷积、池化、搬运器 |
+| `job_busy/job_irq` | 各 3 | 从低位起为卷积、池化、搬运器 |
 
-| 方向 | 信号 | 位宽 | 用途 |
-|---|---|---:|---|
-| 输入 | clk | 1 | 时钟 |
-| 输入 | rst | 1 | 高有效同步复位 |
-| 输入 | mem_ready | 1 | 本次外部请求已完成 |
-| 输入 | mem_rdata | 32 | 外部读返回数据 |
-| 输出 | trap | 1 | CPU陷阱标记 |
-| 输出 | mem_valid | 1 | 外部请求有效 |
-| 输出 | mem_addr | 32 | 字节地址 |
-| 输出 | mem_wdata | 32 | 写数据 |
-| 输出 | mem_wstrb | 4 | 每个bit控制一个字节写入；0000表示读 |
-| 输出 | mem_dma | 1 | 外部有效请求是否来自卷积/池化DMA的统计标记 |
-| 输出 | mem_instr | 1 | 外部有效请求是否为CPU取指的统计标记 |
-
-`mem_dma` 和 `mem_instr` 来自当前 grant，随有效请求保持稳定。测试平台在 `mem_valid && mem_ready` 的完成拍用这两个信号分类统计。
-
-## 请求选路和应答
-
-CPU 地址 `0x100001xx` 和 `0x100002xx` 分别路由到卷积和池化 CSR。CPU 的其余总线请求、卷积 DMA、池化 DMA 分别占据 `native_arbiter` 的第 0、1、2 路。CSR 访问可与 DMA 主存事务同拍完成。
-
-仲裁器从最近完成方的下一路开始按 CPU → 卷积 → 池化的顺序扫描，跳过空闲端口。未完成事务保留 grant 和载荷，直到主存应答。完成拍只向被授予的端口返回 ready。主存读数据广播给三路，只有获得 ready 的请求方消费数据。CPU 的本地 CSR 访问按地址返回对应的 CSR 读数据和 ready。
-
-### 协议与主存模型
-
-这是一次一笔在途请求的native valid/ready协议：valid持续有效，地址/写数据/strobe在等待期间稳定，**valid && ready表示这笔操作完成**。读时wstrb=0000；写时bit0对应wdata[7:0]，bit3对应wdata[31:24]。所有操作共享32位数据线，读和写没有独立并行通道。
-
-当前RTL里没有DDR控制器、AXI总线或实际主存RAM实例。主存由仿真环境提供：
-
-| 文件 | 代码位置/内容 |
-|---|---|
-| `tb/soc.cpp` | tick中检测t.mem_valid，插入随机等待，检查addr/wdata/wstrb稳定；完成时驱动t.mem_ready及t.mem_rdata，写入调用mem.write |
-| `tb/memory.hpp` | Memory::code为64KiB、data为64MiB；at做地址映射，read按小端组合4字节，write按4位strobe逐字节更新 |
-
-程序窗口为 `[0x00000000,0x00010000)`，数据窗口为 `[0x01000000,0x05000000)`。`0x20000000/04/08`由testbench处理打印、退出和ROI统计标记，不能误画成主存RAM容量的一部分。实际接FPGA/芯片时，需要在mem_*外侧加主存控制器/协议适配及对应的物理存储。
+每口保持一个在途事务，`valid && ready` 上升沿完成，背压时保持载荷。CPU 侧模型提供 64 KiB 程序区和 64 MiB 数据区，加速器侧独立建模 64 MiB 数据区。测试平台分别设置随机等待上限，并对两口独立检查请求稳定性。板级集成需为这两组接口分别提供存储控制器。 [测试平台](../tb/soc.cpp) · [实验报告](split-memory-report.md)

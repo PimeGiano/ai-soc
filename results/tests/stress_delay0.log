@@ -1,0 +1,13 @@
+CASE 0 PASS cycles=231184 compute=95040 reads=15457 writes=4864 load=102013 gather=96000 partial=21120 param=765 output=9216 control=2070 fast=95040 serial=0 prefetch=63618 overlap=54371 prefetch_wait=0
+CASE 1 PASS cycles=24207 compute=1088 reads=1437 writes=1024 load=17649 gather=1216 partial=2112 param=160 output=1280 control=1790 fast=1088 serial=0 prefetch=3640 overlap=1024 prefetch_wait=1401
+CASE 2 PASS cycles=125649 compute=31185 reads=10471 writes=1377 load=56764 gather=31500 partial=6930 param=1760 output=2805 control=25890 fast=31185 serial=0 prefetch=47134 overlap=17667 prefetch_wait=25098
+CASE 3 PASS cycles=143208 compute=19584 reads=11449 writes=1280 load=78624 gather=19840 partial=4224 param=560 output=3136 control=36824 fast=19584 serial=0 prefetch=60668 overlap=19008 prefetch_wait=36158
+CASE 4 PASS cycles=107275 compute=58320 reads=6813 writes=2380 load=15902 gather=58860 partial=11880 param=1760 output=4840 control=14033 fast=58320 serial=0 prefetch=52950 overlap=31630 prefetch_wait=12728
+CASE 5 PASS cycles=120510 compute=58320 reads=7005 writes=2380 load=29440 gather=58860 partial=11880 param=1760 output=4840 control=13730 fast=58320 serial=0 prefetch=52405 overlap=31452 prefetch_wait=12425
+CASE 6 PASS cycles=118958 compute=18360 reads=12059 writes=1200 load=67607 gather=18720 partial=7920 param=215 output=2940 control=21556 fast=18360 serial=0 prefetch=44574 overlap=17280 prefetch_wait=20698
+CASE 7 PASS cycles=75182 compute=29070 reads=4979 writes=760 load=30394 gather=29410 partial=5610 param=1920 output=3360 control=4488 fast=29070 serial=0 prefetch=17956 overlap=11201 prefetch_wait=3654
+CASE 8 PASS cycles=105407 compute=33345 reads=7845 writes=855 load=49562 gather=33735 partial=6435 param=2690 output=3831 control=9154 fast=33345 serial=0 prefetch=26946 overlap=15017 prefetch_wait=8208
+CASE 9 PASS cycles=130 compute=0 reads=32 writes=0 load=0 gather=0 partial=0 param=0 output=0 control=130 fast=0 serial=0 prefetch=0 overlap=0 prefetch_wait=0
+CASE 10 PASS cycles=119672 compute=56700 reads=7113 writes=595 load=32348 gather=57225 partial=11550 param=1760 output=3287 control=13502 fast=56700 serial=0 prefetch=51509 overlap=31004 prefetch_wait=12227
+CASE 11 PASS cycles=697 compute=1 reads=101 writes=0 load=383 gather=2 partial=0 param=180 output=1 control=131 fast=1 serial=0 prefetch=83 overlap=1 prefetch_wait=0
+DETECTION ACCEL PASS jobs=12 cycles=1177128 delay=0

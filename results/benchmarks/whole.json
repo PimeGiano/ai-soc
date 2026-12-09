@@ -1,0 +1,1190 @@
+{
+  "inference": {
+    "yolov3-tiny_F-a0-c0-irq": {
+      "id": 65534,
+      "cycles": 39451295,
+      "cpu_data": {
+        "reads": 130,
+        "writes": 53,
+        "read_bytes": 520,
+        "write_bytes": 212
+      },
+      "cpu_instr": {
+        "reads": 246,
+        "writes": 0,
+        "read_bytes": 984,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 3951485,
+        "writes": 106627,
+        "read_bytes": 15805940,
+        "write_bytes": 355075
+      },
+      "conv_dma": {
+        "reads": 3939325,
+        "writes": 101827,
+        "read_bytes": 15757300,
+        "write_bytes": 335875
+      },
+      "pool_dma": {
+        "reads": 12160,
+        "writes": 4800,
+        "read_bytes": 48640,
+        "write_bytes": 19200
+      },
+      "copy_cpu_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "waitirq": 39446791,
+      "waitirq_with_job": 39446761,
+      "mmio_status_reads": 15,
+      "mmio_all": 70,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 18,
+      "mac": 27134976,
+      "prefetch_wait": 467488,
+      "busy_mask_cycles": [
+        3874,
+        39428541,
+        18880,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        2411304,
+        27408384,
+        7124832,
+        436045,
+        1021891,
+        1026085
+      ]
+    },
+    "yolov3-tiny_F-a3-c0-irq": {
+      "id": 65534,
+      "cycles": 40580760,
+      "cpu_data": {
+        "reads": 130,
+        "writes": 53,
+        "read_bytes": 520,
+        "write_bytes": 212
+      },
+      "cpu_instr": {
+        "reads": 246,
+        "writes": 0,
+        "read_bytes": 984,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 3951485,
+        "writes": 106627,
+        "read_bytes": 15805940,
+        "write_bytes": 355075
+      },
+      "conv_dma": {
+        "reads": 3939325,
+        "writes": 101827,
+        "read_bytes": 15757300,
+        "write_bytes": 335875
+      },
+      "pool_dma": {
+        "reads": 12160,
+        "writes": 4800,
+        "read_bytes": 48640,
+        "write_bytes": 19200
+      },
+      "copy_cpu_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "waitirq": 40576256,
+      "waitirq_with_job": 40576226,
+      "mmio_status_reads": 15,
+      "mmio_all": 70,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 6090816,
+      "both_ports_complete": 10,
+      "mac": 27134976,
+      "prefetch_wait": 699398,
+      "busy_mask_cycles": [
+        3874,
+        40532612,
+        44274,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        2963919,
+        27408384,
+        7124832,
+        602247,
+        1174596,
+        1258634
+      ]
+    },
+    "yolov3-tiny_F-a15-c0-irq": {
+      "id": 65534,
+      "cycles": 52265425,
+      "cpu_data": {
+        "reads": 130,
+        "writes": 53,
+        "read_bytes": 520,
+        "write_bytes": 212
+      },
+      "cpu_instr": {
+        "reads": 246,
+        "writes": 0,
+        "read_bytes": 984,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 3951485,
+        "writes": 106627,
+        "read_bytes": 15805940,
+        "write_bytes": 355075
+      },
+      "conv_dma": {
+        "reads": 3939325,
+        "writes": 101827,
+        "read_bytes": 15757300,
+        "write_bytes": 335875
+      },
+      "pool_dma": {
+        "reads": 12160,
+        "writes": 4800,
+        "read_bytes": 48640,
+        "write_bytes": 19200
+      },
+      "copy_cpu_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "waitirq": 52260921,
+      "waitirq_with_job": 52260891,
+      "mmio_status_reads": 15,
+      "mmio_all": 70,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 30429432,
+      "both_ports_complete": 4,
+      "mac": 27134976,
+      "prefetch_wait": 8769164,
+      "busy_mask_cycles": [
+        3874,
+        52115453,
+        146098,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        5167791,
+        27408384,
+        7124832,
+        1300618,
+        1782704,
+        9331124
+      ]
+    },
+    "yolov3-tiny_F-a3-c3-irq": {
+      "id": 65534,
+      "cycles": 40581376,
+      "cpu_data": {
+        "reads": 130,
+        "writes": 53,
+        "read_bytes": 520,
+        "write_bytes": 212
+      },
+      "cpu_instr": {
+        "reads": 246,
+        "writes": 0,
+        "read_bytes": 984,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 3951485,
+        "writes": 106627,
+        "read_bytes": 15805940,
+        "write_bytes": 355075
+      },
+      "conv_dma": {
+        "reads": 3939325,
+        "writes": 101827,
+        "read_bytes": 15757300,
+        "write_bytes": 335875
+      },
+      "pool_dma": {
+        "reads": 12160,
+        "writes": 4800,
+        "read_bytes": 48640,
+        "write_bytes": 19200
+      },
+      "copy_cpu_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "waitirq": 40576181,
+      "waitirq_with_job": 40576151,
+      "mmio_status_reads": 15,
+      "mmio_all": 70,
+      "cpu_port_wait": 697,
+      "accel_port_wait": 6090816,
+      "both_ports_complete": 12,
+      "mac": 27134976,
+      "prefetch_wait": 699398,
+      "busy_mask_cycles": [
+        4490,
+        40532612,
+        44274,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        2963919,
+        27408384,
+        7124832,
+        602247,
+        1174596,
+        1258634
+      ]
+    },
+    "yolov3-tiny_F-a0-c0-poll": {
+      "id": 65534,
+      "cycles": 39451331,
+      "cpu_data": {
+        "reads": 130,
+        "writes": 53,
+        "read_bytes": 520,
+        "write_bytes": 212
+      },
+      "cpu_instr": {
+        "reads": 243,
+        "writes": 0,
+        "read_bytes": 972,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 3951485,
+        "writes": 106627,
+        "read_bytes": 15805940,
+        "write_bytes": 355075
+      },
+      "conv_dma": {
+        "reads": 3939325,
+        "writes": 101827,
+        "read_bytes": 15757300,
+        "write_bytes": 335875
+      },
+      "pool_dma": {
+        "reads": 12160,
+        "writes": 4800,
+        "read_bytes": 48640,
+        "write_bytes": 19200
+      },
+      "copy_cpu_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "waitirq": 0,
+      "waitirq_with_job": 0,
+      "mmio_status_reads": 1715099,
+      "mmio_all": 1715154,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 18,
+      "mac": 27134976,
+      "prefetch_wait": 467488,
+      "busy_mask_cycles": [
+        3910,
+        39428541,
+        18880,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        2411304,
+        27408384,
+        7124832,
+        436045,
+        1021891,
+        1026085
+      ]
+    },
+    "yolov3-tiny_F-a3-c0-poll": {
+      "id": 65534,
+      "cycles": 40580792,
+      "cpu_data": {
+        "reads": 130,
+        "writes": 53,
+        "read_bytes": 520,
+        "write_bytes": 212
+      },
+      "cpu_instr": {
+        "reads": 243,
+        "writes": 0,
+        "read_bytes": 972,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 3951485,
+        "writes": 106627,
+        "read_bytes": 15805940,
+        "write_bytes": 355075
+      },
+      "conv_dma": {
+        "reads": 3939325,
+        "writes": 101827,
+        "read_bytes": 15757300,
+        "write_bytes": 335875
+      },
+      "pool_dma": {
+        "reads": 12160,
+        "writes": 4800,
+        "read_bytes": 48640,
+        "write_bytes": 19200
+      },
+      "copy_cpu_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "copy_accel_port": {
+        "reads": 0,
+        "writes": 0,
+        "read_bytes": 0,
+        "write_bytes": 0
+      },
+      "waitirq": 0,
+      "waitirq_with_job": 0,
+      "mmio_status_reads": 1764206,
+      "mmio_all": 1764261,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 6090816,
+      "both_ports_complete": 10,
+      "mac": 27134976,
+      "prefetch_wait": 699398,
+      "busy_mask_cycles": [
+        3906,
+        40532612,
+        44274,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        2963919,
+        27408384,
+        7124832,
+        602247,
+        1174596,
+        1258634
+      ]
+    },
+    "yolov3-tiny_M-a0-c0-irq": {
+      "id": 65534,
+      "cycles": 40323568,
+      "cpu_data": {
+        "reads": 26522,
+        "writes": 13233,
+        "read_bytes": 106088,
+        "write_bytes": 52164
+      },
+      "cpu_instr": {
+        "reads": 2517,
+        "writes": 0,
+        "read_bytes": 10068,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4175789,
+        "writes": 298627,
+        "read_bytes": 16703156,
+        "write_bytes": 1123075
+      },
+      "conv_dma": {
+        "reads": 3971629,
+        "writes": 245827,
+        "read_bytes": 15886516,
+        "write_bytes": 911875
+      },
+      "pool_dma": {
+        "reads": 204160,
+        "writes": 52800,
+        "read_bytes": 816640,
+        "write_bytes": 211200
+      },
+      "copy_cpu_port": {
+        "reads": 12800,
+        "writes": 7200,
+        "read_bytes": 51200,
+        "write_bytes": 28800
+      },
+      "copy_accel_port": {
+        "reads": 7200,
+        "writes": 12800,
+        "read_bytes": 28800,
+        "write_bytes": 51200
+      },
+      "waitirq": 39345586,
+      "waitirq_with_job": 39345540,
+      "mmio_status_reads": 23,
+      "mmio_all": 126,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 57,
+      "mac": 27134976,
+      "prefetch_wait": 0,
+      "busy_mask_cycles": [
+        977016,
+        39047646,
+        258880,
+        0,
+        40026,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        2353960,
+        27408384,
+        7124832,
+        436045,
+        1165891,
+        558534
+      ]
+    },
+    "yolov3-tiny_M-a3-c0-irq": {
+      "id": 65534,
+      "cycles": 41859941,
+      "cpu_data": {
+        "reads": 26522,
+        "writes": 13233,
+        "read_bytes": 106088,
+        "write_bytes": 52164
+      },
+      "cpu_instr": {
+        "reads": 2517,
+        "writes": 0,
+        "read_bytes": 10068,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4175789,
+        "writes": 298627,
+        "read_bytes": 16703156,
+        "write_bytes": 1123075
+      },
+      "conv_dma": {
+        "reads": 3971629,
+        "writes": 245827,
+        "read_bytes": 15886516,
+        "write_bytes": 911875
+      },
+      "pool_dma": {
+        "reads": 204160,
+        "writes": 52800,
+        "read_bytes": 816640,
+        "write_bytes": 211200
+      },
+      "copy_cpu_port": {
+        "reads": 12800,
+        "writes": 7200,
+        "read_bytes": 51200,
+        "write_bytes": 28800
+      },
+      "copy_accel_port": {
+        "reads": 7200,
+        "writes": 12800,
+        "read_bytes": 28800,
+        "write_bytes": 51200
+      },
+      "waitirq": 40881956,
+      "waitirq_with_job": 40881910,
+      "mmio_status_reads": 23,
+      "mmio_all": 126,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 6746606,
+      "both_ports_complete": 30,
+      "mac": 27134976,
+      "prefetch_wait": 25502,
+      "busy_mask_cycles": [
+        977016,
+        40168362,
+        644543,
+        0,
+        70020,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        2913182,
+        27408384,
+        7124832,
+        602979,
+        1534351,
+        584634
+      ]
+    },
+    "yolov4-tiny_F-a0-c0-irq": {
+      "id": 65534,
+      "cycles": 54587392,
+      "cpu_data": {
+        "reads": 174786,
+        "writes": 68373,
+        "read_bytes": 699144,
+        "write_bytes": 271188
+      },
+      "cpu_instr": {
+        "reads": 10801,
+        "writes": 0,
+        "read_bytes": 43204,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4575215,
+        "writes": 274627,
+        "read_bytes": 18300860,
+        "write_bytes": 1027075
+      },
+      "conv_dma": {
+        "reads": 4485615,
+        "writes": 252227,
+        "read_bytes": 17942460,
+        "write_bytes": 937475
+      },
+      "pool_dma": {
+        "reads": 89600,
+        "writes": 22400,
+        "read_bytes": 358400,
+        "write_bytes": 89600
+      },
+      "copy_cpu_port": {
+        "reads": 67200,
+        "writes": 89600,
+        "read_bytes": 268800,
+        "write_bytes": 358400
+      },
+      "copy_accel_port": {
+        "reads": 89600,
+        "writes": 67200,
+        "read_bytes": 358400,
+        "write_bytes": 268800
+      },
+      "waitirq": 49255269,
+      "waitirq_with_job": 49255185,
+      "mmio_status_reads": 42,
+      "mmio_all": 237,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 53,
+      "mac": 32654848,
+      "prefetch_wait": 543368,
+      "busy_mask_cycles": [
+        5330359,
+        48786565,
+        156800,
+        0,
+        313668,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        3006836,
+        33011712,
+        9832416,
+        469005,
+        1194819,
+        1271777
+      ]
+    },
+    "yolov4-tiny_F-a3-c0-irq": {
+      "id": 65534,
+      "cycles": 56561051,
+      "cpu_data": {
+        "reads": 174786,
+        "writes": 68373,
+        "read_bytes": 699144,
+        "write_bytes": 271188
+      },
+      "cpu_instr": {
+        "reads": 10801,
+        "writes": 0,
+        "read_bytes": 43204,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4575215,
+        "writes": 274627,
+        "read_bytes": 18300860,
+        "write_bytes": 1027075
+      },
+      "conv_dma": {
+        "reads": 4485615,
+        "writes": 252227,
+        "read_bytes": 17942460,
+        "write_bytes": 937475
+      },
+      "pool_dma": {
+        "reads": 89600,
+        "writes": 22400,
+        "read_bytes": 358400,
+        "write_bytes": 89600
+      },
+      "copy_cpu_port": {
+        "reads": 67200,
+        "writes": 89600,
+        "read_bytes": 268800,
+        "write_bytes": 358400
+      },
+      "copy_accel_port": {
+        "reads": 89600,
+        "writes": 67200,
+        "read_bytes": 358400,
+        "write_bytes": 268800
+      },
+      "waitirq": 51228913,
+      "waitirq_with_job": 51228829,
+      "mmio_status_reads": 42,
+      "mmio_all": 237,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 7514694,
+      "both_ports_complete": 50,
+      "mac": 32654848,
+      "prefetch_wait": 821268,
+      "busy_mask_cycles": [
+        5330359,
+        50357754,
+        324627,
+        0,
+        548311,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        3739826,
+        33011712,
+        9832416,
+        649953,
+        1573180,
+        1550667
+      ]
+    },
+    "yolov4-tiny_F-a15-c0-irq": {
+      "id": 65534,
+      "cycles": 71532844,
+      "cpu_data": {
+        "reads": 174786,
+        "writes": 68373,
+        "read_bytes": 699144,
+        "write_bytes": 271188
+      },
+      "cpu_instr": {
+        "reads": 10801,
+        "writes": 0,
+        "read_bytes": 43204,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4575215,
+        "writes": 274627,
+        "read_bytes": 18300860,
+        "write_bytes": 1027075
+      },
+      "conv_dma": {
+        "reads": 4485615,
+        "writes": 252227,
+        "read_bytes": 17942460,
+        "write_bytes": 937475
+      },
+      "pool_dma": {
+        "reads": 89600,
+        "writes": 22400,
+        "read_bytes": 358400,
+        "write_bytes": 89600
+      },
+      "copy_cpu_port": {
+        "reads": 67200,
+        "writes": 89600,
+        "read_bytes": 268800,
+        "write_bytes": 358400
+      },
+      "copy_accel_port": {
+        "reads": 89600,
+        "writes": 67200,
+        "read_bytes": 358400,
+        "write_bytes": 268800
+      },
+      "waitirq": 66200716,
+      "waitirq_with_job": 66200632,
+      "mmio_status_reads": 42,
+      "mmio_all": 237,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 37541906,
+      "both_ports_complete": 24,
+      "mac": 32654848,
+      "prefetch_wait": 8927512,
+      "busy_mask_cycles": [
+        5330359,
+        63718351,
+        995547,
+        0,
+        1488587,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        6668138,
+        33011712,
+        9832416,
+        1457884,
+        3087062,
+        9661139
+      ]
+    },
+    "yolov4-tiny_F-a3-c3-irq": {
+      "id": 65534,
+      "cycles": 57176581,
+      "cpu_data": {
+        "reads": 174786,
+        "writes": 68373,
+        "read_bytes": 699144,
+        "write_bytes": 271188
+      },
+      "cpu_instr": {
+        "reads": 10801,
+        "writes": 0,
+        "read_bytes": 43204,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4575215,
+        "writes": 274627,
+        "read_bytes": 18300860,
+        "write_bytes": 1027075
+      },
+      "conv_dma": {
+        "reads": 4485615,
+        "writes": 252227,
+        "read_bytes": 17942460,
+        "write_bytes": 937475
+      },
+      "pool_dma": {
+        "reads": 89600,
+        "writes": 22400,
+        "read_bytes": 358400,
+        "write_bytes": 89600
+      },
+      "copy_cpu_port": {
+        "reads": 67200,
+        "writes": 89600,
+        "read_bytes": 268800,
+        "write_bytes": 358400
+      },
+      "copy_accel_port": {
+        "reads": 89600,
+        "writes": 67200,
+        "read_bytes": 358400,
+        "write_bytes": 268800
+      },
+      "waitirq": 51463922,
+      "waitirq_with_job": 51463838,
+      "mmio_status_reads": 42,
+      "mmio_all": 237,
+      "cpu_port_wait": 615835,
+      "accel_port_wait": 7514694,
+      "both_ports_complete": 42,
+      "mac": 32654848,
+      "prefetch_wait": 821268,
+      "busy_mask_cycles": [
+        5710542,
+        50357754,
+        324627,
+        0,
+        783658,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        3739826,
+        33011712,
+        9832416,
+        649953,
+        1573180,
+        1550667
+      ]
+    },
+    "yolov4-tiny_F-a0-c0-poll": {
+      "id": 65534,
+      "cycles": 54587433,
+      "cpu_data": {
+        "reads": 174786,
+        "writes": 68373,
+        "read_bytes": 699144,
+        "write_bytes": 271188
+      },
+      "cpu_instr": {
+        "reads": 10780,
+        "writes": 0,
+        "read_bytes": 43120,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4575215,
+        "writes": 274627,
+        "read_bytes": 18300860,
+        "write_bytes": 1027075
+      },
+      "conv_dma": {
+        "reads": 4485615,
+        "writes": 252227,
+        "read_bytes": 17942460,
+        "write_bytes": 937475
+      },
+      "pool_dma": {
+        "reads": 89600,
+        "writes": 22400,
+        "read_bytes": 358400,
+        "write_bytes": 89600
+      },
+      "copy_cpu_port": {
+        "reads": 67200,
+        "writes": 89600,
+        "read_bytes": 268800,
+        "write_bytes": 358400
+      },
+      "copy_accel_port": {
+        "reads": 89600,
+        "writes": 67200,
+        "read_bytes": 358400,
+        "write_bytes": 268800
+      },
+      "waitirq": 0,
+      "waitirq_with_job": 0,
+      "mmio_status_reads": 2141590,
+      "mmio_all": 2141785,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 56,
+      "mac": 32654848,
+      "prefetch_wait": 543368,
+      "busy_mask_cycles": [
+        5330382,
+        48786565,
+        156800,
+        0,
+        313686,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        3006836,
+        33011712,
+        9832416,
+        469005,
+        1194819,
+        1271777
+      ]
+    },
+    "yolov4-tiny_F-a3-c0-poll": {
+      "id": 65534,
+      "cycles": 56561146,
+      "cpu_data": {
+        "reads": 174786,
+        "writes": 68373,
+        "read_bytes": 699144,
+        "write_bytes": 271188
+      },
+      "cpu_instr": {
+        "reads": 10780,
+        "writes": 0,
+        "read_bytes": 43120,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4575215,
+        "writes": 274627,
+        "read_bytes": 18300860,
+        "write_bytes": 1027075
+      },
+      "conv_dma": {
+        "reads": 4485615,
+        "writes": 252227,
+        "read_bytes": 17942460,
+        "write_bytes": 937475
+      },
+      "pool_dma": {
+        "reads": 89600,
+        "writes": 22400,
+        "read_bytes": 358400,
+        "write_bytes": 89600
+      },
+      "copy_cpu_port": {
+        "reads": 67200,
+        "writes": 89600,
+        "read_bytes": 268800,
+        "write_bytes": 358400
+      },
+      "copy_accel_port": {
+        "reads": 89600,
+        "writes": 67200,
+        "read_bytes": 358400,
+        "write_bytes": 268800
+      },
+      "waitirq": 0,
+      "waitirq_with_job": 0,
+      "mmio_status_reads": 2227403,
+      "mmio_all": 2227598,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 7514694,
+      "both_ports_complete": 55,
+      "mac": 32654848,
+      "prefetch_wait": 821268,
+      "busy_mask_cycles": [
+        5330447,
+        50357754,
+        324627,
+        0,
+        548318,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        3739826,
+        33011712,
+        9832416,
+        649953,
+        1573180,
+        1550667
+      ]
+    },
+    "yolov4-tiny_M-a0-c0-irq": {
+      "id": 65534,
+      "cycles": 63749498,
+      "cpu_data": {
+        "reads": 477051,
+        "writes": 172190,
+        "read_bytes": 1908204,
+        "write_bytes": 683384
+      },
+      "cpu_instr": {
+        "reads": 18492,
+        "writes": 0,
+        "read_bytes": 73968,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4607519,
+        "writes": 274627,
+        "read_bytes": 18430076,
+        "write_bytes": 1027075
+      },
+      "conv_dma": {
+        "reads": 4517919,
+        "writes": 252227,
+        "read_bytes": 18071676,
+        "write_bytes": 937475
+      },
+      "pool_dma": {
+        "reads": 89600,
+        "writes": 22400,
+        "read_bytes": 358400,
+        "write_bytes": 89600
+      },
+      "copy_cpu_port": {
+        "reads": 169600,
+        "writes": 186400,
+        "read_bytes": 678400,
+        "write_bytes": 745600
+      },
+      "copy_accel_port": {
+        "reads": 186400,
+        "writes": 169600,
+        "read_bytes": 745600,
+        "write_bytes": 678400
+      },
+      "waitirq": 49083614,
+      "waitirq_with_job": 49083510,
+      "mmio_status_reads": 52,
+      "mmio_all": 251,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 0,
+      "both_ports_complete": 100,
+      "mac": 32654848,
+      "prefetch_wait": 75880,
+      "busy_mask_cycles": [
+        14663700,
+        48261670,
+        112000,
+        0,
+        712128,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        2949492,
+        33011712,
+        9832416,
+        469005,
+        1194819,
+        804226
+      ]
+    },
+    "yolov4-tiny_M-a3-c0-irq": {
+      "id": 65534,
+      "cycles": 65823967,
+      "cpu_data": {
+        "reads": 477051,
+        "writes": 172190,
+        "read_bytes": 1908204,
+        "write_bytes": 683384
+      },
+      "cpu_instr": {
+        "reads": 18492,
+        "writes": 0,
+        "read_bytes": 73968,
+        "write_bytes": 0
+      },
+      "dma": {
+        "reads": 4607519,
+        "writes": 274627,
+        "read_bytes": 18430076,
+        "write_bytes": 1027075
+      },
+      "conv_dma": {
+        "reads": 4517919,
+        "writes": 252227,
+        "read_bytes": 18071676,
+        "write_bytes": 937475
+      },
+      "pool_dma": {
+        "reads": 89600,
+        "writes": 22400,
+        "read_bytes": 358400,
+        "write_bytes": 89600
+      },
+      "copy_cpu_port": {
+        "reads": 169600,
+        "writes": 186400,
+        "read_bytes": 678400,
+        "write_bytes": 745600
+      },
+      "copy_accel_port": {
+        "reads": 186400,
+        "writes": 169600,
+        "read_bytes": 745600,
+        "write_bytes": 678400
+      },
+      "waitirq": 51158043,
+      "waitirq_with_job": 51157939,
+      "mmio_status_reads": 52,
+      "mmio_all": 251,
+      "cpu_port_wait": 0,
+      "accel_port_wait": 7860263,
+      "both_ports_complete": 77,
+      "mac": 32654848,
+      "prefetch_wait": 147355,
+      "busy_mask_cycles": [
+        14663700,
+        49635352,
+        279902,
+        0,
+        1245013,
+        0,
+        0,
+        0
+      ],
+      "conv_phase_cycles": [
+        3690044,
+        33011712,
+        9832416,
+        650924,
+        1573572,
+        876684
+      ]
+    }
+  },
+  "decode_cycles": {
+    "yolov3-tiny_F-a0-c0-irq": 3300954,
+    "yolov3-tiny_F-a3-c0-irq": 3300954,
+    "yolov3-tiny_F-a15-c0-irq": 3300954,
+    "yolov3-tiny_F-a3-c3-irq": 3923001,
+    "yolov3-tiny_F-a0-c0-poll": 3300954,
+    "yolov3-tiny_F-a3-c0-poll": 3300954,
+    "yolov3-tiny_M-a0-c0-irq": 3300954,
+    "yolov3-tiny_M-a3-c0-irq": 3300954,
+    "yolov4-tiny_F-a0-c0-irq": 3153605,
+    "yolov4-tiny_F-a3-c0-irq": 3153605,
+    "yolov4-tiny_F-a15-c0-irq": 3153605,
+    "yolov4-tiny_F-a3-c3-irq": 3746297,
+    "yolov4-tiny_F-a0-c0-poll": 3153605,
+    "yolov4-tiny_F-a3-c0-poll": 3153605,
+    "yolov4-tiny_M-a0-c0-irq": 3153605,
+    "yolov4-tiny_M-a3-c0-irq": 3153605
+  }
+}

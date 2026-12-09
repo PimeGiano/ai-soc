@@ -12,156 +12,55 @@ def connect(d, a, b, via=()):
 
 
 def system_detail():
-	d = Diagram("SoC总图（含外部端口）", 4400, 2900)
-	d.outer(
-		[("clk", 1, "in"), ("rst", 1, "in"), ("mem_ready", 1, "in"), ("mem_rdata", 32, "in")],
-		[
-			("trap", 1, "out"),
-			("mem_valid", 1, "out"),
-			("mem_addr", 32, "out"),
-			("mem_wdata", 32, "out"),
-			("mem_wstrb", 4, "out"),
-			("mem_dma", 1, "out"),
-			("mem_instr", 1, "out"),
-		],
-	)
-	d.box(
-		"cpu",
-		"CPU + I-cache",
-		"A",
-		850,
-		350,
-		450,
-		650,
-		[("clk", 1, "in"), ("rst", 1, "in"), ("cbr / cbd", RESP, "in")],
-		[("cbv / ca / cw / cs", REQ, "out"), ("ci", 1, "out"), ("trap", 1, "out")],
-	)
-	d.box(
-		"bus",
-		"三路主存仲裁 / CPU译码",
-		"A（顶层逻辑分组）",
-		2300,
-		350,
-		460,
-		1000,
-		[
-			("cbv / ca / cw / cs", REQ, "in"),
-			("cbr / cbd", RESP, "out"),
-			("conv DMA req", REQ, "in"),
-			("conv DMA resp", RESP, "out"),
-			("conv CSR req", CSR, "out"),
-			("conv CSR resp", RESP, "in"),
-			("pool DMA req", REQ, "in"),
-			("pool DMA resp", RESP, "out"),
-			("pool CSR req", CSR, "out"),
-			("pool CSR resp", RESP, "in"),
-		],
-		[
-			("mem_valid", 1, "out"),
-			("mem_addr", 32, "out"),
-			("mem_wdata", 32, "out"),
-			("mem_wstrb", 4, "out"),
-			("mem_ready", 1, "in"),
-			("mem_rdata", 32, "in"),
-			("mem_grant", 3, "out"),
-		],
-	)
-	d.box(
-		"conv",
-		"det_accelerator",
-		"B / C",
-		850,
-		1750,
-		450,
-		600,
-		[("CSR req", CSR, "in"), ("CSR resp", RESP, "out")],
-		[("DMA req", REQ, "out"), ("DMA resp", RESP, "in")],
-	)
-	d.box(
-		"pool",
-		"pool_accelerator",
-		"D",
-		2300,
-		1750,
-		460,
-		600,
-		[("CSR req", CSR, "in"), ("CSR resp", RESP, "out")],
-		[("DMA req", REQ, "out"), ("DMA resp", RESP, "in")],
-	)
-	d.box(
-		"tags",
-		"访问统计标记",
-		"顶层组合逻辑",
-		3300,
-		1850,
-		430,
-		400,
-		[("ci", 1, "in"), ("mem_grant", 3, "in")],
-		[("mem_dma", 1, "out"), ("mem_instr", 1, "out")],
-	)
-	for p in ["clk", "rst"]:
+	d = Diagram("SoC 独立内存与完成事件", 4400, 2900)
+	def bus(prefix):
+		return [(prefix + field, bits, direction) for field, bits, direction in [
+			("valid", 1, "out"), ("addr", 32, "out"), ("wdata", 32, "out"),
+			("wstrb", 4, "out"), ("ready", 1, "in"), ("rdata", 32, "in"),
+		]]
+
+	cpu_pins = bus("cpu_mem_")
+	accel_pins = bus("accel_mem_")
+	extra = [("trap", 1, "out"), ("cpu_mem_instr", 1, "out"), ("cpu_mem_copy", 1, "out"),
+		("accel_mem_grant", 3, "out"), ("job_busy", 3, "out"), ("job_irq", 3, "out")]
+	pins = cpu_pins + accel_pins + extra[1:]
+	d.outer([("clk", 1, "in"), ("rst", 1, "in")] + [p for p in pins if p[2] == "in"],
+		[extra[0]] + [p for p in pins if p[2] == "out"])
+	d.box("cpu", "PicoRV32 + I-cache", "A", 850, 350, 470, 680,
+		[("clk", 1, "in"), ("rst", 1, "in"), ("CPU resp", RESP, "in"), ("IRQ 3/4/5", 3, "in")],
+		[("CPU req", REQ, "out"), ("trap", 1, "out")])
+	d.box("fabric", "地址译码与两套轮询", "A", 2250, 350, 660, 1550,
+		[("CPU req", REQ, "in"), ("CPU resp", RESP, "out"),
+			("conv CSR", CSR, "out"), ("conv DMA", REQ, "in"),
+			("pool CSR", CSR, "out"), ("pool DMA", REQ, "in"),
+			("copy CSR", CSR, "out"), ("copy CPU", REQ, "in"), ("copy accel", REQ, "in")],
+		pins)
+	d.box("conv", "卷积引擎", "B / C", 640, 1180, 450, 420,
+		[("CSR", CSR, "in")], [("DMA", REQ, "out")])
+	d.box("pool", "池化引擎", "D", 640, 1710, 450, 420,
+		[("CSR", CSR, "in")], [("DMA", REQ, "out")])
+	d.box("copy", "张量搬运器", "A", 1800, 2080, 560, 420,
+		[("CSR", CSR, "in")], [("CPU", REQ, "out"), ("accel", REQ, "out")])
+	for p in ("clk", "rst"):
 		connect(d, ("boundary", p), ("cpu", p))
-	connect(d, ("cpu", "cbv / ca / cw / cs"), ("bus", "cbv / ca / cw / cs"))
-	connect(d, ("bus", "cbr / cbd"), ("cpu", "cbr / cbd"))
-	connect(
-		d,
-		("cpu", "trap"),
-		("boundary", "trap"),
-		[(1500, 837.5), (1500, 170), (3950, 170), (3950, d.pins[("boundary", "trap")][1])],
-	)
-	connect(
-		d, ("cpu", "ci"), ("tags", "ci"), [(1550, 675), (1550, 1550), (3100, 1550), (3100, 1950)]
-	)
-	for p in ["mem_valid", "mem_addr", "mem_wdata", "mem_wstrb"]:
-		connect(d, ("bus", p), ("boundary", p))
-	for i, p in enumerate(["mem_ready", "mem_rdata"]):
-		y = 150 + 40 * i
-		connect(
-			d,
-			("boundary", p),
-			("bus", p),
-			[
-				(550, d.pins[("boundary", p)][1]),
-				(550, y),
-				(3050 + i * 60, y),
-				(3050 + i * 60, d.pins[("bus", p)][1]),
-			],
-		)
-	connect(d, ("bus", "mem_grant"), ("tags", "mem_grant"), [(3020, 1225), (3020, 2050)])
-	for p in ["mem_dma", "mem_instr"]:
-		connect(d, ("tags", p), ("boundary", p))
-	for key in ["conv", "pool"]:
-		for a, b in [("DMA req", f"{key} DMA req"), ("CSR resp", f"{key} CSR resp")]:
-			connect(d, (key, a), ("bus", b))
-		for a, b in [(f"{key} DMA resp", "DMA resp"), (f"{key} CSR req", "CSR req")]:
-			connect(d, ("bus", a), (key, b))
+	connect(d, ("cpu", "trap"), ("boundary", "trap"))
+	connect(d, ("cpu", "CPU req"), ("fabric", "CPU req"))
+	connect(d, ("fabric", "CPU resp"), ("cpu", "CPU resp"))
+	for name in ("conv", "pool", "copy"):
+		connect(d, ("fabric", f"{name} CSR"), (name, "CSR"))
+		if name != "copy":
+			connect(d, (name, "DMA"), ("fabric", f"{name} DMA"))
+		else:
+			for bank in ("CPU", "accel"):
+				connect(d, ("copy", bank), ("fabric", f"copy {bank}"))
+	for field, _, direction in pins:
+		pair = (("fabric", field), ("boundary", field))
+		d.wire(*(pair if direction == "out" else pair[::-1]))
+	connect(d, ("fabric", "job_irq"), ("cpu", "IRQ 3/4/5"))
 	d.notes = [
-		(350, 65, "det_soc_top：边界外接主存模型 / 主存控制器", 34),
-		(
-			650,
-			2450,
-			"请求束：valid(1), addr(32), wdata(32), wstrb(4)；应答束：ready(1), rdata(32)。",
-			23,
-		),
-		(650, 2500, "CSR请求地址为8位。全局clk/rst接全部时序块；CPU resetn = !rst。", 23),
-		(
-			650,
-			2550,
-			"ci送I-cache和统计逻辑；mem_grant标记CPU、卷积DMA、池化DMA中的当前请求方。",
-			23,
-		),
-		(
-			650,
-			2600,
-			"mem_dma / mem_instr仅在mem_valid && mem_ready时用于分类；主存不属于本RTL顶层。",
-			23,
-		),
-		(
-			650,
-			2650,
-			"主存接口是一个共享32位native端口；图中束线表示多根独立信号，不是新RTL端口。",
-			23,
-		),
+		(370, 70, "det_soc_top   CPU 内存由 CPU 与搬运器仲裁，加速器内存由卷积、池化与搬运器仲裁。", 27),
+		(400, 2610, "张量仅通过显式复制跨域。同一数值地址对应两个独立存储位置。", 23),
+		(400, 2660, "CSR/DMA 束仅画请求，ready/rdata 沿对应路径返回。", 23),
 	]
 	return d
 

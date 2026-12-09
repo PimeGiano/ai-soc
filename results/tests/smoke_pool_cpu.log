@@ -1,0 +1,4 @@
+LAYER 0 PASS
+ROI {"id":65533,"cycles":199,"cpu_data":{"reads":16,"writes":14,"read_bytes":64,"write_bytes":56},"cpu_instr":{"reads":45,"writes":0,"read_bytes":180,"write_bytes":0},"dma":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"conv_dma":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"pool_dma":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"copy_cpu_port":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"copy_accel_port":{"reads":0,"writes":0,"read_bytes":0,"write_bytes":0},"waitirq":0,"waitirq_with_job":0,"mmio_status_reads":0,"mmio_all":0,"cpu_port_wait":0,"accel_port_wait":0,"both_ports_complete":0,"mac":0,"prefetch_wait":0,"busy_mask_cycles":[199,0,0,0,0,0,0,0],"conv_phase_cycles":[0,0,0,0,0,0]}
+DETECTION GRAPH PASS
+DETECTION SOC PASS layers=1 boxes=0 cycles=101653 wall_s=0.07847

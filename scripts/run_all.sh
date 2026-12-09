@@ -6,12 +6,12 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
 cd "$AI_SOC_ROOT"
 
 mode="${1:-full}"
-mkdir -p build results
+mkdir -p build results/accuracy
 case "$mode" in
 	accuracy)
 		python3 scripts/download_coco.py
 		for model in yolov3-tiny yolov4-tiny; do
-			OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 -u scripts/evaluate.py --model "$model" | tee "results/${model}_accuracy.log"
+			OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 -u scripts/evaluate.py --model "$model" | tee "results/accuracy/${model}.log"
 		done
 		python3 scripts/summarize.py
 		exit 0
@@ -40,7 +40,7 @@ if [[ "$mode" == full ]]; then
 		for variant in M F; do
 			OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 scripts/export_model.py --model "$model" --mode "$variant"
 			folder="build/${model}_${variant}"
-			result="results/${model}_${variant}"
+			result="results/models/${model}_${variant}"
 			for whole in 0 1; do
 				label=subgraph
 				[[ "$whole" == 1 ]] && label=whole

@@ -1,0 +1,10 @@
+{
+  "tensor_transfer": {
+    "rtl_cells": 100,
+    "memory_cells": 0
+  },
+  "native_arbiter": {
+    "rtl_cells": 31,
+    "memory_cells": 0
+  }
+}

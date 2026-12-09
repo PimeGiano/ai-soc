@@ -155,3 +155,65 @@ for label, channels, count, start in [("slice_word", 16, 8, 8), ("slice_tail", 1
 	image.parts.append((0x01008000, struct.pack("<16I", *head)))
 	image.write(out / f"smoke_{label}.mem")
 	(out / f"smoke_{label}.checks").write_text(f"{dst} {y.size} {ref}\n")
+
+# Exercise ownership transitions using data initialized only in its owner bank.
+from reference import conv
+
+image = Image()
+x = rng.integers(-12, 13, (5, 7, 4), dtype=np.int8)
+weights = np.eye(4, dtype=np.int8).reshape(4, 1, 1, 4)
+q = np.tile(np.array([0, 1, 0, 1, 0], dtype="<i4"), (4, 1))
+y = conv(x, weights, q)
+z = y[:, :, 1:].copy()
+pooled = maxpool(z, 2, 2)
+src = image.put(x.tobytes(), bank="accel")
+wa = image.put(weights.tobytes(), bank="accel")
+qa = image.put(q.tobytes(), bank="accel")
+a, b, c = (image.put(bytes(t.size + 4)) for t in (y, z, pooled))
+da = image.words(
+	[src, wa, a, qa, 5, 7, 4, 4, 1, 1, 1, 1, 0, 0, 0, 0, 5, 7, 4, 4, 4, 4, 0, 1, 0]
+	+ [0] * 7, bank="accel",
+)
+
+
+def chain_op(kind, src, dst, src_shape, output, index, **fields):
+	row = [kind, src, 0, dst, *src_shape] + [0] * 17
+	h = 2166136261
+	for v in output.tobytes():
+		h = ((h ^ v) * 16777619) & 0xFFFFFFFF
+	row[15:18] = [h, output.size, index]
+	for name, value in fields.items():
+		row[int(name[1:])] = value
+	return row
+
+
+ops = (
+	chain_op(1, src, a, x.shape, y, 0, f14=da)
+	+ chain_op(4, a, b, y.shape, z, 1, f7=3, f8=1)
+	+ chain_op(2, b, c, z.shape, pooled, 2, f18=2, f19=2)
+)
+oa = image.words(ops, bank="cpu")
+ba = image.put(bytes(2404), bank="cpu")
+head = [0x44455431, 3, oa, 0, 0, 0, ba, 3] + [0] * 8
+image.parts.append((0x81008000, struct.pack("<16I", *head)))
+image.write(out / "smoke_transfer.mem")
+checks = []
+for i, (addr, tensor) in enumerate(zip((a, b, c), (y, z, pooled))):
+	ref = out / f"smoke_transfer_{i}.bin"
+	ref.write_bytes(tensor.tobytes())
+	checks.append(f"{addr} {tensor.size} {ref}\n")
+(out / "smoke_transfer.checks").write_text("".join(checks))
+
+# Hardware configuration errors must wake waitirq without timing out.
+for label, word, value in [("irq_bad_conv", 14, da + 4), ("irq_bad_pool", 2 * 24 + 19, 3)]:
+	invalid = ops.copy()
+	invalid[word] = value
+	bad = Image()
+	bad.parts = image.parts.copy()
+	bad.next = image.next
+	bad_head = head.copy()
+	bad_head[2] = bad.words(invalid, bank="cpu")
+	# Replace the CPU-only graph header record.
+	bad.parts = [(addr, data) for addr, data in bad.parts if addr != 0x81008000]
+	bad.parts.append((0x81008000, struct.pack("<16I", *bad_head)))
+	bad.write(out / f"smoke_{label}.mem")

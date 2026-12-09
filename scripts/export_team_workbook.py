@@ -21,8 +21,8 @@ NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 COLORS = {"A": "DBEAFE", "B": "DCFCE7", "C": "EDE9FE", "D": "FEF3C7"}
 MODULES = [
-	("det_soc_top", "A", "系统顶层，含CPU/缓存/三路主存仲裁/卷积及池化外设"),
-	("native_arbiter", "A", "单实例，轮询CPU、卷积DMA、池化DMA主存请求"),
+	("det_soc_top", "A", "系统顶层，含 CPU、独立内存口、张量搬运和完成 IRQ"),
+	("native_arbiter", "A", "两实例，分别服务 CPU 内存口与加速器内存口"),
 	("instruction_cache", "A", "1KiB直接映射取指缓存，程序区写失效"),
 	("det_accelerator", "B", "检测加速器顶层，实例化卷积和池化引擎"),
 	("tile_prefetch", "B", "下一Cin块X/W后台预取，含融合映射与读缓存"),
@@ -38,7 +38,7 @@ ROLES = [
 		"A",
 		"SoC / 总线 / 缓存 / 系统验证",
 		"det_soc_top、native_arbiter、instruction_cache；tb/soc.cpp、tb/cache.cpp、综合与构建脚本",
-		"CPU接入、三路仲裁、地址译码、取指缓存、ROI计数、系统联调及结构综合",
+		"CPU接入、双口仲裁、地址译码、张量搬运、IRQ、取指缓存、系统联调及结构检查",
 		"读懂PicoRV32接入口；仲裁锁定/缓存失效正确；两模型完整推理与源/构建指纹一致",
 	),
 	(
@@ -88,6 +88,9 @@ def ports(module):
 			width = "X 9 / W 8"
 		elif module == "banked_scratch" and bounds == "4*ADDR_WIDTH-1:0":
 			width = "X 36 / W 32"
+		elif module == "native_arbiter" and bounds is not None and bounds.startswith("MASTERS"):
+			width = {"MASTERS-1:0": "2 / 3", "MASTERS*32-1:0": "64 / 96",
+				"MASTERS*4-1:0": "8 / 12"}[bounds]
 		elif bounds is not None:
 			hi, lo = map(int, bounds.split(":"))
 			width = hi - lo + 1
@@ -120,15 +123,12 @@ COMMON = {
 }
 SPECIFIC = {
 	"det_soc_top": {
-		"trap": "PicoRV32异常/非法执行指示，由系统测试平台检查",
-		"mem_valid": "共享外部主存请求；不含片上MMIO与缓存命中",
-		"mem_addr": "共享外部主存字地址",
-		"mem_wdata": "共享外部主存写数据",
-		"mem_wstrb": "共享外部主存字节选通；0表示读",
-		"mem_ready": "外部主存完成应答",
-		"mem_rdata": "外部主存32位读数据",
-		"mem_dma": "外部完成事务来自卷积或池化DMA，用于ROI分类",
-		"mem_instr": "有意义的外部完成事务中，CPU取指标志",
+		"trap": "PicoRV32 异常执行指示",
+		"cpu_mem_instr": "CPU 内存口当前请求为取指",
+		"cpu_mem_copy": "CPU 内存口当前请求来自搬运器",
+		"accel_mem_grant": "从低位起为卷积、池化、搬运器的授予位",
+		"job_busy": "从低位起为卷积、池化、搬运器忙",
+		"job_irq": "从低位起为卷积、池化、搬运器完成或错误事件",
 	},
 	"instruction_cache": {
 		"cpu_valid": "CPU原生请求有效",
@@ -238,11 +238,20 @@ def describe(module, name, signed):
 		return COMMON[name]
 	if module == "det_accelerator" and name.startswith("pool_"):
 		return "池化引擎，" + COMMON[name.removeprefix("pool_")]
+	if module == "det_accelerator" and name in ("irq", "busy"):
+		return "低位是卷积，高位是池化"
+	if module == "pool_accelerator" and name in ("irq", "job_busy"):
+		return "池化任务完成/错误事件或忙状态"
+	if module == "det_soc_top" and "_mem_" in name:
+		bank, field = name.split("_mem_", 1)
+		side = "CPU 内存" if bank == "cpu" else "加速器内存"
+		return side + " " + {"valid": "请求有效", "addr": "字节地址", "wdata": "写数据",
+			"wstrb": "字节选通", "ready": "完成", "rdata": "读数据"}[field]
 	if module == "native_arbiter":
 		if name == "grant":
-			return "当前有效的主设备授予位，从低位起为CPU、卷积、池化"
+			return "内存端口当前授予位，顺序由各实例接线定义"
 		prefix, field = name.split("_", 1)
-		side = {"m": "三路主设备打包，低位起为CPU、卷积、池化", "s": "共享主存端口"}[prefix]
+		side = {"m": "各主设备打包", "s": "单个内存端口"}[prefix]
 		meaning = {
 			"valid": "请求有效，竞争时轮流选择，等待期间锁定所有者",
 			"addr": "32位字节地址",
@@ -274,16 +283,16 @@ INTERFACES = [
 	(
 		"J03",
 		"det_accelerator.dma_*",
-		"arb 第1路",
+		"accel_arb 第0路",
 		"valid/ready=1，addr/data=32，wstrb=4",
 		"卷积前台/后台共享同一个对外DMA主接口",
 		"B ↔ A",
 	),
 	(
 		"J04",
-		"arb.grant / ci",
-		"mem_dma / mem_instr",
-		"grant=3，ci/mem_dma/mem_instr=1",
+		"cpu_arb.grant / ci",
+		"cpu_mem_copy / cpu_mem_instr",
+		"grant=2，取指和搬运标记各1位",
 		"由当前grant与CPU取指标志生成外部请求分类",
 		"A ↔ A",
 	),
@@ -306,25 +315,25 @@ INTERFACES = [
 	(
 		"J07",
 		"CPU非CSR请求",
-		"arb 第0路",
+		"cpu_arb 第0路",
 		"valid/ready=1，addr/data=32，wstrb=4",
-		"CPU主存请求与两路DMA统一轮询",
+		"CPU 内存口在 CPU 与搬运器之间轮询",
 		"A ↔ A",
 	),
 	(
 		"J08",
 		"pool_accelerator.dma_*",
-		"arb 第2路",
+		"accel_arb 第1路",
 		"valid/ready=1，addr/data=32，wstrb=4",
 		"池化为第三主设备；未完成事务保持稳定",
 		"C ↔ A",
 	),
 	(
 		"J09",
-		"arb.s_* / det_soc_top.mem_*",
+		"cpu_mem_* 与 accel_mem_*",
 		"tb/soc.cpp主存BFM",
 		"valid/ready=1，addr/data=32，wstrb=4",
-		"64KiB程序+64MiB数据为仿真模型；不是真实DDR控制器",
+		"CPU 程序与两侧数据分别建模，等待互相独立",
 		"A ↔ A/D",
 	),
 	(
@@ -874,7 +883,7 @@ def build():
 		),
 		(
 			"实例与内部数组",
-			"banked_scratch实例4处（X/W各两slot），每实例内部4个物理bank；native_arbiter一处。P/O是det_conv_datapath内部数组。",
+			"banked_scratch实例4处（X/W各两slot），每实例内部4个物理bank；native_arbiter两处。P/O是det_conv_datapath内部数组。",
 		),
 		(
 			"资源口径",
@@ -882,7 +891,7 @@ def build():
 		),
 		(
 			"验证范围",
-			"仿真主存64KiB程序+64MiB数据；结构综合未包含FPGA布局布线或真实DDR。主机500图精度评价不能写成500图RTL验证，周期比不是板上FPS。",
+			"仿真CPU程序64KiB，两侧数据各64MiB；结构综合未包含FPGA布局布线或真实DDR。主机500图精度评价不能写成500图RTL验证，周期比不是板上FPS。",
 		),
 		(
 			"参考示例",

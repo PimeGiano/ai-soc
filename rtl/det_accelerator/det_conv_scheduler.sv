@@ -16,7 +16,8 @@ module det_conv_scheduler #(
 	output wire [31:0] dma_addr, dma_wdata,
 	output wire [3:0] dma_wstrb,
 	input wire dma_ready,
-	input wire [31:0] dma_rdata
+	input wire [31:0] dma_rdata,
+	output wire irq, job_busy
 );
 
 	/* verilator lint_off UNUSEDPARAM */
@@ -229,6 +230,8 @@ module det_conv_scheduler #(
 		endcase
 	end
 
+	assign job_busy = busy;
+	assign irq = !busy && (done_flag || error_flag || reject_flag);
 	assign reg_ready = reg_valid && !rst;
 
 	wire start_job = reg_valid && reg_wstrb == 4'hf &&
