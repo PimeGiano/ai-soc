@@ -1,5 +1,7 @@
 # 仿真结果索引
 
+- [pipeline](pipeline) 保存跨帧流水线对照、逐帧 CSV、硬件与软件事件日志、时序图和检测结果。
+- `demos/` 是验收命令按运行时间创建的目录。
 - [benchmarks](benchmarks) 保存独立内存的 16 组整网及逐层日志、整网计数 JSON 和逐层 CSV。实验口径与结论见 [报告](../docs/split-memory-report.md)。
 - [tests](tests) 保存定向测试、卷积算子、压力测试、CPU 小图和消融日志。
 - [models](models) 保存模型的图清单、整网与融合子图测量、检测框对照和代表性可视化。

@@ -29,10 +29,10 @@ def fnv(x):
 	return h
 
 
-def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_conv_pool=True):
-	out = ROOT / f"build/{model}_{mode}"
+def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_conv_pool=True, destination=None, prepared=None):
+	out = destination or ROOT / f"build/{model}_{mode}"
 	out.mkdir(parents=True, exist_ok=True)
-	result = ROOT / "results/models" / f"{model}_{mode}"
+	result = destination or ROOT / "results/models" / f"{model}_{mode}"
 	result.mkdir(parents=True, exist_ok=True)
 	nodes = config(ROOT / f"data/{model}.cfg")
 	whash = weights(ROOT / f"data/{model}.weights", nodes)
@@ -41,7 +41,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 		sources = node["ids"] if node["type"] == "route" else ([i - 1] if i else [])
 		for source in sources:
 			uses[source] += 1
-	pixels, meta = letterbox(photo, size)
+	pixels, meta = prepared if prepared is not None else letterbox(photo, size)
 	inputf = pixels.astype(np.float32) / 255.0
 	fp = forward(nodes, inputf)
 	# Calibration may be an independent image list. Demo default is explicitly tagged.
@@ -383,7 +383,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 	)
 	boxes = decode([(a, n, z) for a, n, z, _, _ in heads])
 	floatboxes = decode([(fp[i], n, size) for i, n in enumerate(nodes) if n["type"] == "yolo"])
-	if mode == "F":
+	if mode == "F" and destination is None:
 		draw(photo, boxes, meta, result / "detections.png")
 		draw(photo, floatboxes, meta, result / "float_detections.png")
 	summary = {

@@ -74,7 +74,7 @@ static float fmin2(float a, float b)
 	return a < b ? a : b;
 }
 
-void det_postprocess(const uint32_t *h)
+void det_postprocess_work(const uint32_t *h, void (*yield)(void))
 {
 	uint32_t nh = h[4], count = 0;
 	const uint32_t *heads = (const uint32_t *)h[5];
@@ -96,6 +96,7 @@ void det_postprocess(const uint32_t *h)
 		for (uint32_t y = 0; y < hh; y++)
 			for (uint32_t z = 0; z < ww; z++)
 				for (uint32_t a = 0; a < 3; a++) {
+					if (yield && a == 0 && !(z & 1)) yield();
 					const int8_t *v = x + (y * ww + z) * cc + a * (classes + 5);
 					float objectness = activation(sigmoid_cache, v[4], scale, 0);
 					if (objectness < .25f)
@@ -132,6 +133,7 @@ void det_postprocess(const uint32_t *h)
 
 	// Stable insertion sort: equal scores preserve initial source order.
 	for (uint32_t i = 1; i < count; i++) {
+		if (yield) yield();
 		Box v = candidates[i];
 		uint32_t k = i;
 
@@ -148,6 +150,7 @@ void det_postprocess(const uint32_t *h)
 	uint32_t kept = 0;
 
 	for (uint32_t i = 0; i < count && kept < 100; i++) {
+		if (yield) yield();
 		Box b = candidates[i];
 		int accept = 1;
 
@@ -171,4 +174,9 @@ void det_postprocess(const uint32_t *h)
 	}
 
 	*out = kept;
+}
+
+void det_postprocess(const uint32_t *h)
+{
+	det_postprocess_work(h, 0);
 }

@@ -50,6 +50,34 @@ static void irq_timer(uint32_t count)
 	__asm__ volatile(".insn r 0x0b, 0, 5, x0, %0, x0" :: "r"(count) : "memory");
 }
 
+uint32_t det_wait_event(void)
+{
+	uint32_t pending;
+	irq_timer(2000000000u);
+	__asm__ volatile(".insn r 0x0b, 0, 4, %0, x0, x0" : "=r"(pending) :: "memory");
+	irq_timer(0);
+	if (pending & 1u)
+		die("device timeout");
+	return pending >> 3;
+}
+
+uint32_t det_events(void)
+{
+	return COPY[4];
+}
+
+void det_complete(unsigned device)
+{
+	volatile uint32_t *status = device == DEV_CONV ? &MMIO(DET_REG_STATUS) :
+		device == DEV_POOL ? (volatile uint32_t *)(POOL_BASE + POOL_REG_STATUS) :
+		&COPY[COPY_REG_STATUS / 4];
+	uint32_t s = *status;
+	*status = s & 14u;
+	det_fence();
+	if ((s & 15) != 2)
+		die("asynchronous device completion");
+}
+
 static uint32_t wait_job(volatile uint32_t *status, uint32_t event)
 {
 	uint32_t s;
@@ -63,11 +91,8 @@ static uint32_t wait_job(volatile uint32_t *status, uint32_t event)
 	} else {
 		// PicoRV32 keeps vectoring masked. A level IRQ wakes waitirq even
 		// when the device finished before the CPU reached this instruction.
-		uint32_t pending;
-		irq_timer(2000000000u);
-		__asm__ volatile(".insn r 0x0b, 0, 4, %0, x0, x0" : "=r"(pending) :: "memory");
-		irq_timer(0);
-		if (!(pending & event))
+		uint32_t pending = det_wait_event();
+		if (!((pending << 3) & event))
 			die("completion timeout or unexpected IRQ");
 		s = *status;
 		if (s & 1)
@@ -78,26 +103,36 @@ static uint32_t wait_job(volatile uint32_t *status, uint32_t event)
 	return s;
 }
 
-int det_copy(uint32_t addr, uint32_t size, int to_accel)
+void det_copy_start(uint32_t addr, uint32_t size, int to_accel)
 {
 	COPY[COPY_REG_ADDR / 4] = addr;
 	COPY[COPY_REG_LENGTH / 4] = size;
 	det_fence();
 	COPY[COPY_REG_START / 4] = to_accel != 0;
+}
+
+int det_copy(uint32_t addr, uint32_t size, int to_accel)
+{
+	det_copy_start(addr, size, to_accel);
 	uint32_t s = wait_job(&COPY[COPY_REG_STATUS / 4], COPY_EVENT);
 	return (s & 6) == 2 ? 0 : -1;
 }
 
-int det_conv(uint32_t desc)
+void det_conv_start(uint32_t desc)
 {
 	MMIO(DET_REG_DESC_ADDR) = desc;
 	det_fence();
 	MMIO(DET_REG_CTRL) = 1;
+}
+
+int det_conv(uint32_t desc)
+{
+	det_conv_start(desc);
 	uint32_t s = wait_job(&MMIO(DET_REG_STATUS), CONV_EVENT);
 	return (s & 2) && !(s & 12) ? 0 : -(int)(MMIO(DET_REG_ERROR_CODE) + 10);
 }
 
-static int pool_run(uint32_t src, uint32_t dst, uint32_t h, uint32_t w, uint32_t c,
+int det_pool_start(uint32_t src, uint32_t dst, uint32_t h, uint32_t w, uint32_t c,
 	uint32_t stride, uint32_t pitch, uint32_t multiplier, uint32_t shift)
 {
 	volatile uint32_t *p = (volatile uint32_t *)POOL_BASE;
@@ -116,6 +151,15 @@ static int pool_run(uint32_t src, uint32_t dst, uint32_t h, uint32_t w, uint32_t
 	p[POOL_REG_STRIDE / 4] = stride;
 	det_fence();
 	p[POOL_REG_START / 4] = pitch ? 2 : 1;
+	return 0;
+}
+
+static int pool_run(uint32_t src, uint32_t dst, uint32_t h, uint32_t w, uint32_t c,
+	uint32_t stride, uint32_t pitch, uint32_t multiplier, uint32_t shift)
+{
+	if (det_pool_start(src, dst, h, w, c, stride, pitch, multiplier, shift))
+		return -2;
+	volatile uint32_t *p = (volatile uint32_t *)POOL_BASE;
 	uint32_t status = wait_job(&p[POOL_REG_STATUS / 4], POOL_EVENT);
 	return (status & 2) && !(status & 4) ? 0 : -1;
 }

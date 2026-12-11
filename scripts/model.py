@@ -202,7 +202,7 @@ def decode(heads, threshold=0.25, iou=0.45, max_boxes=100):
 	return kept
 
 
-def draw(path, boxes, meta, out):
+def draw(path, boxes, meta, out, labels=None):
 	im = Image.open(path).convert("RGB")
 	d = ImageDraw.Draw(im)
 	nw, nh = meta["resized"]
@@ -217,5 +217,14 @@ def draw(path, boxes, meta, out):
 			(y1 * size - oy) * oh / nh,
 		]
 		d.rectangle(coords, outline="red", width=3)
-		d.text((coords[0], max(0, coords[1] - 12)), f"class {cls} {score:.2f}", fill="red")
+		if labels is None:
+			d.text((coords[0], max(0, coords[1] - 12)), f"class {cls} {score:.2f}", fill="red")
+		else:
+			from PIL import ImageFont
+			font = ImageFont.truetype("DejaVuSans.ttf", max(14, ow // 36))
+			label = f"{labels[cls]} {score:.1%}"
+			position = (max(0, coords[0]), max(0, coords[1] - font.size - 5))
+			bounds = d.textbbox(position, label, font=font)
+			d.rectangle(bounds, fill="#991b1b")
+			d.text(position, label, fill="white", font=font)
 	im.save(out)

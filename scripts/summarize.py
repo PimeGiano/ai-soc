@@ -128,7 +128,12 @@ for name in [
 	"smoke_slice_tail.log",
 ]:
 	p = base / "tests" / name
-	passed = p.exists() and "PASS" in p.read_text() and "FAIL" not in p.read_text()
+	text = p.read_text() if p.exists() else ""
+	if name in ("smoke_irq_bad_conv.log", "smoke_irq_bad_pool.log"):
+		device = name.removesuffix(".log").split("_")[-1]
+		passed = text.rstrip().endswith(f"Expected {device} error IRQ PASS")
+	else:
+		passed = "PASS" in text and "FAIL" not in text
 	tests.append(f"- {name}: {'PASS' if passed else '未完成'}")
 probe = base / "tests/probe.json"
 probe_lines = []
@@ -142,6 +147,8 @@ lines = [
 	"# 目标检测实际结果",
 	"",
 	"本文件由scripts/summarize.py生成，数值来自实际测试日志。",
+	"",
+	"多帧串行与流水线对照见[跨帧流水线实验报告](../docs/pipeline-report.md)。",
 	"",
 	"## 验证",
 	"",

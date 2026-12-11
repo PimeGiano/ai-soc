@@ -8,6 +8,7 @@
 | 怎样跑起来，应该看哪些日志？ | [实现与复现](implementation.md) |
 | CPU 的取指、MMIO 和两个 DMA 怎样接到主存？ | [系统接线](interface-guide.md) |
 | 驱动应怎样填寄存器、描述符和图记录？ | [接口规范](interfaces.md) |
+| 跨帧流水线吞吐与单帧延迟如何变化？ | [跨帧流水线实验](pipeline-report.md) |
 | 内存拆分与完成通知如何测量？ | [独立内存与完成通知实验报告](split-memory-report.md) |
 | 哪些优化已经测过，周期和字节怎么读？ | [性能与消融](performance.md) |
 | 想从小算例入手，逐步读到完整模型？ | [学习指南](learning-guide.md) |

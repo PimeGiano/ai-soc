@@ -111,3 +111,35 @@ for name in ("tensor_transfer", "native_arbiter"):
 Path("results/structure/interconnect.json").write_text(json.dumps(summary, indent=2) + "\n")
 print("Memory interconnect structural check PASS")
 PY_LINK
+
+if (( $# )); then
+	top=build/synth/pipeline-top
+	mkdir -p "$top" results/pipeline
+	git show "$1:rtl/det_soc_top.sv" >"$top/base.sv"
+	for variant in base current; do
+		source_file="$top/base.sv"
+		if [[ $variant == current ]]; then source_file=rtl/det_soc_top.sv; fi
+		commands="read_verilog -sv $source_file; hierarchy -top det_soc_top; proc; opt; write_json $top/$variant.json"
+		yosys -Q -T -p "$commands" >"$top/$variant.log" 2>&1
+	done
+	python3 - "$1" <<'PY_TOP'
+from collections import Counter
+from pathlib import Path
+import json, sys
+
+def counts(variant):
+    path = Path("build/synth/pipeline-top") / f"{variant}.json"
+    cells = json.loads(path.read_text())["modules"]["det_soc_top"]["cells"]
+    return Counter(cell["type"] for cell in cells.values())
+
+base, current = counts("base"), counts("current")
+delta = {kind: current[kind] - base[kind] for kind in sorted(base.keys() | current.keys())}
+Path("results/pipeline/top-structure.json").write_text(json.dumps({
+    "baseline": sys.argv[1],
+    "stage": "Yosys proc and opt, det_soc_top only, child instances preserved",
+    "baseline_cells": dict(sorted(base.items())),
+    "pipeline_cells": dict(sorted(current.items())),
+    "delta": delta,
+}, indent=2) + "\n")
+PY_TOP
+fi

@@ -52,3 +52,9 @@ bash scripts/run_model.sh yolov4-tiny F 0 2
 ## 独立内存实验
 
 [独立内存与完成通知报告](split-memory-report.md) 包含 16 次整网对照、逐层 CSV、各设备及卷积各阶段周期占比和复现命令。仿真位置参数可对 CPU 内存独立加等待，末位 `irq|poll` 可切换同硬件等待机制。结果目录划分见 [results](../results/README.md)。
+
+## 多帧推理
+
+教师验收命令见项目 README。完整串行/流水线矩阵由 `bash scripts/benchmark_pipeline.sh` 复现。它使用同一批图像和量化参数，为两种模型分别运行零等待和双口随机等待，核对检测头与最终框，并输出原始日志、逐帧数据和可视化。正式路径计入输入上传、图内跨域张量复制和检测头回读。检测头检查是宿主仿真功能，通过 `--verify-heads` 选择。
+
+验收默认使用 Darknet 示例 `dog.jpg` 与 COCO val2017 的图像 285、15497 和 23272。基准复现脚本使用 `--benchmark-inputs` 保留既有报告的输入顺序，以便逐项核对历史周期和槽位复用结果。

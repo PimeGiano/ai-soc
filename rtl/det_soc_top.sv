@@ -99,12 +99,15 @@ module det_soc_top #(
 	endgenerate
 
 	// Device registers are local to the CPU. Data move only via explicit copies.
-	assign cbr = conv_select ? rr : pool_select ? pool_rr : copy_select ? copy_rr : cpu_ready;
-	assign cbd = conv_select ? rd : pool_select ? pool_rd : copy_select ? copy_rd : cpu_mem_rdata;
+	assign cbr = conv_select ? rr : pool_select ? pool_rr : copy_select ? (ca[7:0] == 8'h10 ? cbv && !rst : copy_rr) : cpu_ready;
+	assign cbd = conv_select ? rd : pool_select ? pool_rd : copy_select ? (ca[7:0] == 8'h10 ? {29'b0, job_irq} : copy_rd) : cpu_mem_rdata;
+
+	wire [1:0] cpu_requesters = {copy_cv, cbv && !conv_select && !pool_select && !copy_select};
+	wire [2:0] accel_requesters = {copy_av, pool_dv, dv};
 
 	native_arbiter #(.MASTERS(2)) cpu_arb (
 		.clk(clk), .rst(rst),
-		.m_valid({copy_cv, cbv && !conv_select && !pool_select && !copy_select}),
+		.m_valid(cpu_requesters),
 		.m_addr({copy_addr, ca}), .m_wdata({copy_data, cw}), .m_wstrb({copy_cs, cs}),
 		.m_ready({copy_cr, cpu_ready}), .grant(cpu_grant),
 		.s_valid(cpu_mem_valid), .s_addr(cpu_mem_addr), .s_wdata(cpu_mem_wdata),
@@ -115,7 +118,7 @@ module det_soc_top #(
 
 	native_arbiter accel_arb (
 		.clk(clk), .rst(rst),
-		.m_valid({copy_av, pool_dv, dv}),
+		.m_valid(accel_requesters),
 		.m_addr({copy_addr, pool_da, da}), .m_wdata({copy_data, pool_dw, dw}),
 		.m_wstrb({copy_as, pool_ds, ds}), .m_ready({copy_ar, pool_dr, dr}),
 		.grant(accel_mem_grant), .s_valid(accel_mem_valid), .s_addr(accel_mem_addr),
@@ -123,7 +126,7 @@ module det_soc_top #(
 	);
 
 	tensor_transfer transfer (
-		.clk(clk), .rst(rst), .reg_valid(cbv && copy_select),
+		.clk(clk), .rst(rst), .reg_valid(cbv && copy_select && ca[7:0] != 8'h10),
 		.reg_addr(ca[7:0]), .reg_wdata(cw), .reg_wstrb(cs),
 		.reg_ready(copy_rr), .reg_rdata(copy_rd), .busy(job_busy[2]), .irq(job_irq[2]),
 		.cpu_valid(copy_cv), .accel_valid(copy_av), .mem_addr(copy_addr), .mem_wdata(copy_data),

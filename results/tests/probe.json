@@ -2,17 +2,17 @@
   "equal": {
     "M": {
       "id": 7,
-      "cycles": 320282,
+      "cycles": 318853,
       "cpu_data": {
-        "reads": 3565,
-        "writes": 2938,
-        "read_bytes": 14260,
-        "write_bytes": 3652
+        "reads": 3343,
+        "writes": 2922,
+        "read_bytes": 13372,
+        "write_bytes": 3588
       },
       "cpu_instr": {
-        "reads": 2710,
+        "reads": 572,
         "writes": 0,
-        "read_bytes": 10840,
+        "read_bytes": 2288,
         "write_bytes": 0
       },
       "dma": {
@@ -45,21 +45,23 @@
         "read_bytes": 0,
         "write_bytes": 3300
       },
-      "waitirq": 109078,
-      "waitirq_with_job": 109072,
+      "waitirq": 109085,
+      "waitirq_with_job": 109079,
       "mmio_status_reads": 3,
       "mmio_all": 14,
       "cpu_port_wait": 0,
       "accel_port_wait": 0,
-      "both_ports_complete": 7,
+      "both_ports_complete": 6,
+      "cpu_contended": 22,
+      "accel_contended": 0,
       "mac": 29250,
       "prefetch_wait": 18386,
       "busy_mask_cycles": [
-        211078,
+        209651,
         107530,
         0,
         0,
-        1674,
+        1672,
         0,
         0,
         0
@@ -75,11 +77,11 @@
     },
     "F": {
       "id": 7,
-      "cycles": 126340,
+      "cycles": 126339,
       "cpu_data": {
-        "reads": 9,
+        "reads": 7,
         "writes": 2,
-        "read_bytes": 36,
+        "read_bytes": 28,
         "write_bytes": 8
       },
       "cpu_instr": {
@@ -118,17 +120,19 @@
         "read_bytes": 0,
         "write_bytes": 0
       },
-      "waitirq": 126102,
-      "waitirq_with_job": 126100,
+      "waitirq": 126105,
+      "waitirq_with_job": 126103,
       "mmio_status_reads": 1,
       "mmio_all": 4,
       "cpu_port_wait": 0,
       "accel_port_wait": 0,
-      "both_ports_complete": 5,
+      "both_ports_complete": 2,
+      "cpu_contended": 0,
+      "accel_contended": 0,
       "mac": 29250,
       "prefetch_wait": 27405,
       "busy_mask_cycles": [
-        196,
+        195,
         126144,
         0,
         0,
@@ -150,17 +154,17 @@
   "unequal": {
     "M": {
       "id": 7,
-      "cycles": 405777,
+      "cycles": 403513,
       "cpu_data": {
-        "reads": 6169,
-        "writes": 3454,
-        "read_bytes": 24676,
-        "write_bytes": 4180
+        "reads": 5943,
+        "writes": 3434,
+        "read_bytes": 23772,
+        "write_bytes": 4100
       },
       "cpu_instr": {
-        "reads": 3700,
+        "reads": 6170,
         "writes": 0,
-        "read_bytes": 14800,
+        "read_bytes": 24680,
         "write_bytes": 0
       },
       "dma": {
@@ -193,21 +197,23 @@
         "read_bytes": 0,
         "write_bytes": 3300
       },
-      "waitirq": 109078,
-      "waitirq_with_job": 109072,
+      "waitirq": 109085,
+      "waitirq_with_job": 109079,
       "mmio_status_reads": 3,
       "mmio_all": 14,
       "cpu_port_wait": 0,
       "accel_port_wait": 0,
       "both_ports_complete": 7,
+      "cpu_contended": 22,
+      "accel_contended": 0,
       "mac": 29250,
       "prefetch_wait": 18386,
       "busy_mask_cycles": [
-        296573,
+        294311,
         107530,
         0,
         0,
-        1674,
+        1672,
         0,
         0,
         0
@@ -223,11 +229,11 @@
     },
     "F": {
       "id": 7,
-      "cycles": 126340,
+      "cycles": 126339,
       "cpu_data": {
-        "reads": 9,
+        "reads": 7,
         "writes": 2,
-        "read_bytes": 36,
+        "read_bytes": 28,
         "write_bytes": 8
       },
       "cpu_instr": {
@@ -266,17 +272,19 @@
         "read_bytes": 0,
         "write_bytes": 0
       },
-      "waitirq": 126102,
-      "waitirq_with_job": 126100,
+      "waitirq": 126105,
+      "waitirq_with_job": 126103,
       "mmio_status_reads": 1,
       "mmio_all": 4,
       "cpu_port_wait": 0,
       "accel_port_wait": 0,
-      "both_ports_complete": 5,
+      "both_ports_complete": 2,
+      "cpu_contended": 0,
+      "accel_contended": 0,
       "mac": 29250,
       "prefetch_wait": 27405,
       "busy_mask_cycles": [
-        196,
+        195,
         126144,
         0,
         0,

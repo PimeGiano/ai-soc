@@ -2,6 +2,8 @@
 
 本文件由scripts/summarize.py生成，数值来自实际测试日志。
 
+多帧串行与流水线对照见[跨帧流水线实验报告](../docs/pipeline-report.md)。
+
 ## 验证
 
 - pool.log: PASS
@@ -10,8 +12,8 @@
 - transfer.log: PASS
 - smoke_transfer_irq.log: PASS
 - smoke_transfer_poll.log: PASS
-- smoke_irq_bad_conv.log: 未完成
-- smoke_irq_bad_pool.log: 未完成
+- smoke_irq_bad_conv.log: PASS
+- smoke_irq_bad_pool.log: PASS
 - converter.log: PASS
 - accel_delay0.log: PASS
 - accel_delay3.log: PASS
@@ -72,7 +74,7 @@
 
 | 场景 | M周期 | F周期 | 周期减少 | 数据流量减少 |
 |---|---:|---:|---:|---:|
-| equal | 320,282 | 126,340 | 60.55% | 34.96% |
-| unequal | 405,777 | 126,340 | 68.86% | 43.86% |
+| equal | 318,853 | 126,339 | 60.38% | 34.06% |
+| unequal | 403,513 | 126,339 | 68.69% | 43.17% |
 
 固定5×5×7低路、10×10×19高路、3×3卷积17输出通道、相同权重/分块。equal使用两路m=1/s=0，排除输入尺度差异；unequal采用3/4与5/8。两种场景均真实CPU/RTL逐字节对拍，不将合成子图的收益当作完整模型收益。

@@ -56,6 +56,7 @@ struct Region {
 	Counts cpu_data, cpu_instr, conv, pool, copy_cpu, copy_accel;
 	uint64_t waitirq = 0, waitirq_with_job = 0, mmio_status_reads = 0, mmio_all = 0;
 	uint64_t cpu_port_wait = 0, accel_port_wait = 0, both_ports_complete = 0, mac = 0, prefetch_wait = 0;
+	uint64_t cpu_contended = 0, accel_contended = 0;
 	std::array<uint64_t, 8> busy{};
 	std::array<uint64_t, 6> phases{};
 
@@ -78,6 +79,7 @@ struct Region {
 				  << ",\"mmio_status_reads\":" << mmio_status_reads << ",\"mmio_all\":" << mmio_all
 				  << ",\"cpu_port_wait\":" << cpu_port_wait << ",\"accel_port_wait\":" << accel_port_wait
 				  << ",\"both_ports_complete\":" << both_ports_complete
+				  << ",\"cpu_contended\":" << cpu_contended << ",\"accel_contended\":" << accel_contended
 				  << ",\"mac\":" << mac << ",\"prefetch_wait\":" << prefetch_wait;
 		auto counters = [](const char *name, const auto &values) {
 			std::cout << ",\"" << name << "\":[";
@@ -114,8 +116,25 @@ int main(int argc, char **argv)
 		if (profile < 0 || profile > 3 || delay < 0 || cpu_delay < 0 ||
 			(wait_mode != "irq" && wait_mode != "poll"))
 			throw std::runtime_error("invalid profile, delay, or wait mode");
-		cpu_mem.write(0x01008000 + 28, profile, 15);
-		cpu_mem.write(0x01008000 + 32, wait_mode == "poll", 15);
+		const bool batch = cpu_mem.read(0x01008000) == 0x50495045u;
+		if (!batch) {
+			cpu_mem.write(0x01008000 + 28, profile, 15);
+			cpu_mem.write(0x01008000 + 32, wait_mode == "poll", 15);
+		}
+		struct HeadCheck { unsigned frame, addr, size; std::string file; };
+		std::vector<HeadCheck> head_checks;
+		size_t checked = 0;
+		if (batch && std::string(argv[3]) != "-") {
+			std::ifstream input(argv[3]);
+			HeadCheck ref;
+			while (input >> ref.frame >> ref.addr >> ref.size >> ref.file)
+				head_checks.push_back(ref);
+			if (!input.eof() || head_checks.empty())
+				throw std::runtime_error("invalid batch head checks");
+		}
+
+		unsigned last_state = 256;
+
 		std::mt19937 cpu_rng(20261029), accel_rng(20261028);
 		uint64_t cycles = 0;
 		Port cpu_port, accel_port;
@@ -144,14 +163,34 @@ int main(int argc, char **argv)
 			t.eval();
 
 			bool marker = c_access && c.strobe && c.addr == 0x20000008;
+			bool trace = batch && c_access && c.strobe && c.addr == 0x2000000c;
 			uint32_t csr = rtl.det_soc_top__DOT__ca;
 			bool mmio = rtl.det_soc_top__DOT__cbv && rtl.det_soc_top__DOT__cbr &&
 				csr >= 0x10000100 && csr < 0x10000400;
 			bool status = mmio && rtl.det_soc_top__DOT__cs == 0 &&
 				(csr == 0x10000104 || csr == 0x1000021c || csr == 0x1000030c);
 			bool asleep = rtl.det_soc_top__DOT__cpu__DOT__do_waitirq;
+			if (batch) {
+				unsigned state = t.job_busy | (unsigned(t.job_irq) << 3) | (unsigned(asleep) << 6);
+				if (state != last_state) {
+					std::cout << "STATE " << cycles << ' ' << state << '\n';
+					last_state = state;
+				}
+				if (trace)
+					std::cout << "EVENT " << cycles << ' ' << (c.data & 255) << ' ' << (c.data >> 8) << '\n';
+			}
+			if (trace && (c.data & 255) == 6) {
+				while (checked < head_checks.size() && head_checks[checked].frame == c.data >> 8) {
+					const auto &ref = head_checks[checked++];
+					cpu_mem.compare(ref.addr, ref.size, ref.file);
+					std::cout << "HEAD PASS " << ref.frame << ' ' << ref.addr << ' ' << ref.size << '\n';
+				}
+			}
+
 			for (auto &r : regions) {
-				if (c_access && !marker)
+				r.cpu_contended += rtl.det_soc_top__DOT__cpu_requesters == 3;
+				r.accel_contended += __builtin_popcount(unsigned(rtl.det_soc_top__DOT__accel_requesters)) > 1;
+				if (c_access && !marker && !trace)
 					(t.cpu_mem_copy ? r.copy_cpu : t.cpu_mem_instr ? r.cpu_instr : r.cpu_data).add(c.strobe);
 				if (a_access)
 					(t.accel_mem_grant == 1 ? r.conv : t.accel_mem_grant == 2 ? r.pool : r.copy_accel).add(a.strobe);
@@ -186,7 +225,7 @@ int main(int argc, char **argv)
 					regions.back().report(cycles);
 					regions.pop_back();
 				}
-			} else if (c_access && c.strobe) {
+			} else if (c_access && c.strobe && !trace) {
 				if (c.addr == 0x20000000)
 					std::cout << char(c.data & 255) << std::flush;
 				else if (c.addr == 0x20000004) {
@@ -213,6 +252,23 @@ int main(int argc, char **argv)
 			tick();
 		if (!regions.empty())
 			throw std::runtime_error("unclosed ROI");
+		if (batch) {
+			if (checked != head_checks.size()) throw std::runtime_error("missing head checks");
+			uint32_t frames = cpu_mem.read(0x01008004), table = cpu_mem.read(0x01008008);
+			std::ofstream output(argv[4], std::ios::binary);
+			for (uint32_t i = 0; i < frames; ++i) {
+				uint32_t addr = cpu_mem.read(table + i * 16 + 12);
+				if (cpu_mem.read(addr) > 100)
+					throw std::runtime_error("invalid batch box count");
+				for (unsigned j = 0; j < 2404; ++j)
+					output.put(char(cpu_mem.at(addr + j)));
+			}
+			if (!output) throw std::runtime_error("write batch boxes");
+			std::cout << "DETECTION BATCH PASS frames=" << frames << " cycles=" << cycles << '\n';
+			t.final();
+			return 0;
+		}
+
 		std::ifstream checks(argv[3]);
 		if (!checks)
 			throw std::runtime_error("open checks");

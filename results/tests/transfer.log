@@ -1,5 +1,5 @@
 Tensor transfer PASS both directions, tails, wait, invalid command, reset
 - tb/tensor_transfer_tb.sv:88: Verilog $finish
 - S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
-- Verilator: $finish at 63ns; walltime 0.001 s; speed 44.352 us/s
-- Verilator: cpu 0.001 s on 1 threads; alloced 121 MB
+- Verilator: $finish at 63ns; walltime 0.001 s; speed 41.293 us/s
+- Verilator: cpu 0.002 s on 1 threads; alloced 121 MB

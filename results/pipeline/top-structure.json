@@ -1,0 +1,39 @@
+{
+  "baseline": "35e2ec3",
+  "stage": "Yosys proc and opt, det_soc_top only, child instances preserved",
+  "baseline_cells": {
+    "$eq": 3,
+    "$logic_and": 7,
+    "$logic_not": 4,
+    "$mux": 6,
+    "det_accelerator": 1,
+    "instruction_cache": 1,
+    "native_arbiter": 2,
+    "picorv32": 1,
+    "tensor_transfer": 1
+  },
+  "pipeline_cells": {
+    "$eq": 4,
+    "$logic_and": 9,
+    "$logic_not": 4,
+    "$mux": 8,
+    "$ne": 1,
+    "det_accelerator": 1,
+    "instruction_cache": 1,
+    "native_arbiter": 2,
+    "picorv32": 1,
+    "tensor_transfer": 1
+  },
+  "delta": {
+    "$eq": 1,
+    "$logic_and": 2,
+    "$logic_not": 0,
+    "$mux": 2,
+    "$ne": 1,
+    "det_accelerator": 0,
+    "instruction_cache": 0,
+    "native_arbiter": 0,
+    "picorv32": 0,
+    "tensor_transfer": 0
+  }
+}

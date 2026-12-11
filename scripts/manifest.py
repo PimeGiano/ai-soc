@@ -11,12 +11,14 @@ for directory in ["rtl", "firmware", "tb", "sim", "spec", "scripts", "third_part
 		p for p in (root / directory).rglob("*") if p.is_file() and "__pycache__" not in p.parts
 	)
 files.extend((root / "data").glob("*.cfg"))
+files.extend((root / "data/demo").glob("*.jpg"))
 files.extend(
 	root / p
 	for p in [
 		"README.md",
 		"CONTRIBUTING.md",
 		"requirements-detection.txt",
+		"data/coco.names",
 		"data/sources.json",
 		".gitignore",
 	]

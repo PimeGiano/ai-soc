@@ -16,3 +16,8 @@ core
 /results/accuracy/*_coco/*.png
 /results/**/*.bin
 /results/models/*_M/*.png
+
+/results/demos/
+
+# Preserve binary serial/pipeline evidence for the recorded experiment.
+!/results/pipeline/*/*.bin

@@ -20,6 +20,15 @@ void *memcpy(void *dst, const void *src, size_t n);
 void text(const char *s);
 void num(uint32_t x);
 void die(const char *s);
+enum { DEV_CONV, DEV_POOL, DEV_COPY };
+uint32_t det_events(void);
+uint32_t det_wait_event(void);
+void det_complete(unsigned device);
+void det_conv_start(uint32_t desc);
+void det_copy_start(uint32_t addr, uint32_t size, int to_accel);
+int det_pool_start(uint32_t src, uint32_t dst, uint32_t h, uint32_t w, uint32_t c,
+	uint32_t stride, uint32_t pitch, uint32_t multiplier, uint32_t shift);
+void det_postprocess_work(const uint32_t *h, void (*yield)(void));
 void det_set_polling(int enabled);
 int det_copy(uint32_t addr, uint32_t size, int to_accel);
 int det_conv(uint32_t desc);

@@ -1,5 +1,5 @@
 {
-  "rtl_sha256": "673dc6d0bccc46b056f8f41bd759bb4c1bc6d415254736e65f0dcbb6affd2123",
+  "rtl_sha256": "a73d90553a4c86cd5a2d0064ccd7c49a6bf72902c408d7bc712aafbaa2101dcb",
   "files": [
     "rtl/det_accelerator/banked_scratch.sv",
     "rtl/det_accelerator/conv_core.sv",
@@ -22,7 +22,7 @@
     "rtl/det_accelerator/spec.vh",
     "third_party/picorv32.v"
   ],
-  "firmware_sha256": "a08b320c117131f7ed68d81835c3fa8ac22fd5136de3fe48243aee9ed3c972ac",
+  "firmware_sha256": "84ed01e685d33f252057cce20a111848cbecdc9bb3f2b0c661f093d001b30dc3",
   "parameters": {
     "ENABLE_ICACHE": 1,
     "ENABLE_PREFETCH": 1,
