@@ -21,3 +21,4 @@ core
 
 # Preserve binary serial/pipeline evidence for the recorded experiment.
 !/results/pipeline/*/*.bin
+!/results/ablation/*/*/boxes.bin

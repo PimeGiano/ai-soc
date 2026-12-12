@@ -3,7 +3,8 @@
 module det_conv_scheduler #(
 	parameter ENABLE_PREFETCH = 1,
 	parameter ENABLE_BANKED_GATHER = 1,
-	parameter ENABLE_TILE_PAIR = 1
+	parameter ENABLE_TILE_PAIR = 1,
+	parameter ENABLE_PERSISTENT_WEIGHTS = 1
 ) (
 	input wire clk, rst,
 	input wire reg_valid,
@@ -987,7 +988,7 @@ module det_conv_scheduler #(
 						if (ENABLE_PREFETCH == 0 || prefetch_done)
 							advance_block();
 					end else begin
-						weights_ready <= single_weight_block;
+						weights_ready <= ENABLE_PERSISTENT_WEIGHTS != 0 && single_weight_block;
 						second_tile <= 0;
 						ic0 <= 0;
 						if (oc0 + int'(d[D_TOC]) < int'(d[D_COUT])) begin

@@ -347,7 +347,7 @@ INTERFACES = [
 	(
 		"J11",
 		"det_accelerator / tile_prefetch",
-		"slots[0/1].input_store / weight_store",
+		"slots[0/1].banked.input_store / weight_store",
 		"写地址 X 9、W 8；读地址 X 36、W 32，读数据各128",
 		"共4个banked_scratch实例；每槽四个独立bank；非活动slot写、活动slot读",
 		"B ↔ B",

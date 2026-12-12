@@ -1,0 +1,132 @@
+{
+  "unbanked": {
+    "physical_memories": [
+      {
+        "WIDTH": 32,
+        "SIZE": 576,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 2048,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 576,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 2048,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      }
+    ],
+    "tile_storage_bytes": 20992
+  },
+  "banked": {
+    "physical_memories": [
+      {
+        "WIDTH": 32,
+        "SIZE": 512,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 512,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 512,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 512,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 144,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 144,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 144,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 144,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 512,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 512,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 512,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 512,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 144,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 144,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 144,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      },
+      {
+        "WIDTH": 32,
+        "SIZE": 144,
+        "RD_PORTS": 1,
+        "WR_PORTS": 4
+      }
+    ],
+    "tile_storage_bytes": 20992
+  }
+}

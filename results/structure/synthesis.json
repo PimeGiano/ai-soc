@@ -4,7 +4,7 @@
     "creator": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)",
     "invocation": "stat -json ",
     "modules": {
-      "$paramod$4c7f35b221a50ab3fcfcf57014326cc41fbb1df0\\det_conv_scheduler": {
+      "$paramod$45690b67ecbaed0c55e76833a7e6e50c70cd394e\\det_conv_scheduler": {
         "num_wires": 1146,
         "num_wire_bits": 20244,
         "num_pub_wires": 234,
@@ -190,7 +190,7 @@
         "num_processes": 0,
         "num_cells": 2,
         "num_cells_by_type": {
-          "$paramod$4c7f35b221a50ab3fcfcf57014326cc41fbb1df0\\det_conv_scheduler": 1,
+          "$paramod$45690b67ecbaed0c55e76833a7e6e50c70cd394e\\det_conv_scheduler": 1,
           "pool_accelerator": 1
         }
       },

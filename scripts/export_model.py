@@ -29,7 +29,7 @@ def fnv(x):
 	return h
 
 
-def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_conv_pool=True, destination=None, prepared=None):
+def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_conv_pool=True, destination=None, prepared=None, fuse_route_conv=True):
 	out = destination or ROOT / f"build/{model}_{mode}"
 	out.mkdir(parents=True, exist_ok=True)
 	result = destination or ROOT / "results/models" / f"{model}_{mode}"
@@ -153,7 +153,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 			src = prevaddr
 			fa = 0
 			fused = False
-			if i - 1 in fusion and mode == "F":
+			if i - 1 in fusion and mode == "F" and fuse_route_conv:
 				info = fusion[i - 1]
 				fa = image.words(info["words"], bank="accel")
 				src = 0
@@ -282,7 +282,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 							0,
 						]
 					}
-					if mode != "F":
+					if mode != "F" or not fuse_route_conv:
 						up = np.repeat(np.repeat(requant(lo, m0, s0), 2, 0), 2, 1)
 						ua = image.put(bytes(up.size + 4))
 						roi = i + 2
@@ -404,7 +404,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 			}
 			for op in ops
 		],
-		"fusions": len(fusion),
+		"fusions": len(fusion) if fuse_route_conv else 0,
 		"pool_fusions": sorted(pool_fusion),
 		"conv_pool_fusions": sorted(conv_pool_fusion.items()),
 		"allocated_bytes": image.next - 0x01010000,
@@ -422,7 +422,7 @@ def export(model, mode, photo, size=160, calibration=None, fuse_pool=True, fuse_
 		"ops",
 		len(ops),
 		"fusions",
-		len(fusion),
+		summary["fusions"],
 		"pool_fusions",
 		len(pool_fusion),
 		"conv_pool_fusions",

@@ -36,7 +36,7 @@ def collect(module, names, words, copies, prefix=""):
 collect(datapath, ["psum"], 2048, 1)
 collect(datapath, ["obuf"], 256, 1)
 for store, words in [("input_store", 512), ("weight_store", 144)]:
-	banks = [cell["type"] for name, cell in tile_buffer.items() if name.endswith("." + store)]
+	banks = [cell["type"] for name, cell in tile_buffer.items() if name.endswith(".banked." + store)]
 	assert len(banks) == 2 and banks[0] == banks[1], (store, banks)
 	bank_names = [name for name, cell in modules[banks[0]]["cells"].items() if cell["type"] == "$mem_v2"]
 	assert len(bank_names) == 4, (store, bank_names)

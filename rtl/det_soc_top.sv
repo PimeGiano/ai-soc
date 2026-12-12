@@ -3,7 +3,8 @@ module det_soc_top #(
 	parameter ENABLE_ICACHE = 1,
 	parameter ENABLE_PREFETCH = 1,
 	parameter ENABLE_BANKED_GATHER = 1,
-	parameter ENABLE_TILE_PAIR = 1
+	parameter ENABLE_TILE_PAIR = 1,
+	parameter ENABLE_PERSISTENT_WEIGHTS = 1
 ) (
 	input wire clk, rst,
 	output wire trap,
@@ -138,7 +139,8 @@ module det_soc_top #(
 	det_accelerator #(
 		.ENABLE_PREFETCH(ENABLE_PREFETCH),
 		.ENABLE_BANKED_GATHER(ENABLE_BANKED_GATHER),
-		.ENABLE_TILE_PAIR(ENABLE_TILE_PAIR)
+		.ENABLE_TILE_PAIR(ENABLE_TILE_PAIR),
+		.ENABLE_PERSISTENT_WEIGHTS(ENABLE_PERSISTENT_WEIGHTS)
 	) accel (
 		.clk(clk),
 		.rst(rst),

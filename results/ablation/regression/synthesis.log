@@ -1,0 +1,4 @@
+Synthesis structural check PASS; actual scratch SRAM 30208 bytes; ping-pong X/W with four single-read/single-write banks per slot
+Instruction cache structure PASS: 1024B data + 192B tags + 32B valid bits
+Pool engine structural check PASS; no additional scratch RAM
+Memory interconnect structural check PASS

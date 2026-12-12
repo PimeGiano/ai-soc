@@ -1,5 +1,7 @@
 # 仿真结果索引
 
+- [ablation](ablation) 保存单图逐项消融原始日志、逐算子周期与访存、分 bank 结构和 COCO 精度对照。[实验报告](../docs/ablation-accuracy-report.md)
+
 - [pipeline](pipeline) 保存跨帧流水线对照、逐帧 CSV、硬件与软件事件日志、时序图和检测结果。
 - `demos/` 是验收命令按运行时间创建的目录。
 - [benchmarks](benchmarks) 保存独立内存的 16 组整网及逐层日志、整网计数 JSON 和逐层 CSV。实验口径与结论见 [报告](../docs/split-memory-report.md)。

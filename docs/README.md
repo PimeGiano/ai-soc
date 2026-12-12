@@ -11,6 +11,7 @@
 | 跨帧流水线吞吐与单帧延迟如何变化？ | [跨帧流水线实验](pipeline-report.md) |
 | 内存拆分与完成通知如何测量？ | [独立内存与完成通知实验报告](split-memory-report.md) |
 | 哪些优化已经测过，周期和字节怎么读？ | [性能与消融](performance.md) |
+| 逐项关闭优化会怎样，精度差距来自哪里？ | [优化消融与检测精度实验](ablation-accuracy-report.md) |
 | 想从小算例入手，逐步读到完整模型？ | [学习指南](learning-guide.md) |
 
 首次接手可以先看数据流，再运行 [quick 验证](implementation.md#快速验证)，随后沿 [固件与硬件边界](interface-guide.md#沿一次卷积任务读接线) 跟踪一层。演示、主机精度评价和结构综合的证据范围见 [验证说明](implementation.md#如何读取验证证据)。

@@ -1,6 +1,6 @@
 """Independent 100-image calibration / 500-image official COCOeval on host."""
 
-import argparse, json, hashlib, time, contextlib
+import argparse, json, hashlib, time
 from pathlib import Path
 import numpy as np
 from model import (
@@ -69,19 +69,34 @@ def quant_graph(nodes, image, maxima):
 	return out, scales
 
 
-def run(model, size=160, limit=500):
+def run(
+	model,
+	size=160,
+	limit=500,
+	destination=None,
+	float_only=False,
+	demo_calibration=False,
+	deployment_input=False,
+	stretch=False,
+):
 	base = ROOT / "data/coco"
-	folder = ROOT / "results/accuracy" / f"{model}_coco"
+	folder = destination or ROOT / "results/accuracy" / f"{model}_coco"
 	folder.mkdir(parents=True, exist_ok=True)
 	nodes = config(ROOT / f"data/{model}.cfg")
 	whash = weights(ROOT / f"data/{model}.weights", nodes)
 	calpaths = [Path(x) for x in (base / "train2017.txt").read_text().splitlines()]
 	evalpaths = [Path(x) for x in (base / "val2017.txt").read_text().splitlines()][:limit]
-	assert len(calpaths) == 100 and len(evalpaths) == limit
+	if demo_calibration:
+		calpaths = [ROOT / "data/dog.jpg"]
+	elif not float_only:
+		assert len(calpaths) == 100
+	assert len(evalpaths) == limit
 	assert not {x.stem for x in calpaths} & {x.stem for x in evalpaths}
 	cache = folder / "calibration.json"
 	chash = hashlib.sha256("\n".join(map(str, calpaths)).encode()).hexdigest()
-	if cache.exists():
+	if float_only:
+		maxima = None
+	elif cache.exists():
 		info = json.loads(cache.read_text())
 		assert (
 			info["weights_sha256"] == whash
@@ -111,16 +126,41 @@ def run(model, size=160, limit=500):
 		)
 	ann = json.loads((base / "instances_val2017_subset.json").read_text())
 	catids = sorted(c["id"] for c in ann["categories"])
-	pred = {"float": [], "int8": []}
+	pred = {"float": []} if float_only else {"float": [], "int8": []}
+	if deployment_input:
+		from detect_frames import prepare_reference
+	if stretch:
+		from PIL import Image
 	start = time.monotonic()
 	for i, path in enumerate(evalpaths):
-		x, meta = preprocess(path, size)
+		if deployment_input:
+			_, (pixels, meta) = prepare_reference(path, True)
+			x = pixels.astype(np.float32) / 255.0
+		elif stretch:
+			with Image.open(path) as im:
+				meta = {
+					"original": im.size,
+					"resized": (size, size),
+					"offset": (0, 0),
+					"size": size,
+				}
+				x = (
+					np.asarray(
+						im.convert("RGB").resize((size, size), Image.Resampling.BILINEAR),
+						dtype=np.float32,
+					)
+					/ 255.0
+				)
+		else:
+			x, meta = preprocess(path, size)
 		fp = forward(nodes, x)
-		qp, scales = quant_graph(nodes, x, maxima)
-		for key, outputs in [
-			("float", fp),
-			("int8", [a.astype(np.float32) * s for a, s in zip(qp, scales)]),
-		]:
+		outputs_by_precision = [("float", fp)]
+		if not float_only:
+			qp, scales = quant_graph(nodes, x, maxima)
+			outputs_by_precision.append(
+				("int8", [a.astype(np.float32) * s for a, s in zip(qp, scales)])
+			)
+		for key, outputs in outputs_by_precision:
 			# Low score threshold for AP; demo/CPU visualization uses .25 separately.
 			boxes = decode(
 				[(outputs[j], n, size) for j, n in enumerate(nodes) if n["type"] == "yolo"],
@@ -164,6 +204,8 @@ def run(model, size=160, limit=500):
 	from pycocotools.coco import COCO
 	from pycocotools.cocoeval import COCOeval
 
+	if deployment_input and not float_only:
+		pred["int8_threshold_025"] = [r for r in pred["int8"] if r["score"] >= 0.25]
 	results = {}
 	for key, rows in pred.items():
 		path = folder / f"{key}_predictions.json"
@@ -179,23 +221,33 @@ def run(model, size=160, limit=500):
 			"AP": float(ev.stats[0]),
 			"AP50": float(ev.stats[1]),
 			"AP75": float(ev.stats[2]),
+			"AP_small": float(ev.stats[3]),
+			"AP_medium": float(ev.stats[4]),
+			"AP_large": float(ev.stats[5]),
+			"AR100": float(ev.stats[8]),
 		}
 	results.update(
 		{
 			"images": limit,
-			"calibration_images": 100,
+			"calibration_images": 0 if float_only else len(calpaths),
 			"size": size,
 			"weights_sha256": whash,
 			"calibration_list_sha256": chash,
 			"evaluation_ids": [int(p.stem) for p in evalpaths],
 			"score_threshold": 0.001,
+			"evaluation_preprocess": "firmware nearest letterbox"
+			if deployment_input
+			else "PIL bilinear stretch"
+			if stretch
+			else "PIL bilinear letterbox",
 			"decoder": "best-class-per-anchor + class-aware greedy NMS, max100",
-			"backend": "host NumPy integer reference + official pycocotools COCOeval; not RTL500",
+			"backend": "host NumPy reference + pycocotools COCOeval",
 			"elapsed_seconds": time.monotonic() - start,
 		}
 	)
-	results["AP_drop_points"] = (results["float"]["AP"] - results["int8"]["AP"]) * 100
-	results["target_within_3_points"] = results["AP_drop_points"] <= 3
+	if not float_only:
+		results["AP_drop_points"] = (results["float"]["AP"] - results["int8"]["AP"]) * 100
+		results["target_within_3_points"] = results["AP_drop_points"] <= 3
 	(folder / "metrics.json").write_text(json.dumps(results, indent=2) + "\n")
 	print(json.dumps(results, indent=2))
 
@@ -204,5 +256,30 @@ if __name__ == "__main__":
 	p = argparse.ArgumentParser()
 	p.add_argument("--model", choices=["yolov3-tiny", "yolov4-tiny"], required=True)
 	p.add_argument("--limit", type=int, default=500)
+	p.add_argument("--size", type=int, default=160)
+	p.add_argument("--destination", type=Path)
+	p.add_argument("--float-only", action="store_true")
+	p.add_argument("--demo-calibration", action="store_true")
+	p.add_argument(
+		"--stretch", action="store_true", help="resize directly to square in the FP32 diagnostic"
+	)
+	p.add_argument(
+		"--deployment-input",
+		action="store_true",
+		help="firmware nearest-neighbor preprocessing at 160",
+	)
 	args = p.parse_args()
-	run(args.model, limit=args.limit)
+	if args.deployment_input and args.size != 160:
+		p.error("--deployment-input requires --size 160")
+	if args.stretch and (not args.float_only or args.deployment_input):
+		p.error("--stretch requires --float-only and excludes --deployment-input")
+	run(
+		args.model,
+		args.size,
+		args.limit,
+		args.destination,
+		args.float_only,
+		args.demo_calibration,
+		args.deployment_input,
+		args.stretch,
+	)

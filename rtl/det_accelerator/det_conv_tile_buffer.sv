@@ -130,26 +130,51 @@ module det_conv_tile_buffer #(
 		wire x_inactive = x_slot != slot;
 		wire w_inactive = w_slot != slot;
 		wire [127:0] xr, wr;
-		banked_scratch input_store (
-			.clk(clk),
-			.write_valid(!rst && (x_inactive ? prefetch_x_write : x_write_valid)),
-			.write_bank(x_inactive ? back_x[10:9] : front_x[10:9]),
-			.write_addr(x_inactive ? back_x[8:0] : front_x[8:0]),
-			.write_data(x_inactive ? prefetch_write_data : x_write_data),
-			.write_strobe(x_inactive ? prefetch_write_strobe : x_write_strobe),
-			.read_addr(x_read_addr),
-			.read_data(xr)
-		);
-		banked_scratch #(.WORDS(W_BANK_WORDS)) weight_store (
-			.clk(clk),
-			.write_valid(!rst && (w_inactive ? prefetch_w_write : w_write_valid)),
-			.write_bank(w_inactive ? w_bank(int'({19'b0, prefetch_write_index})) : w_bank(w_write_index)),
-			.write_addr(w_inactive ? w_address(int'({19'b0, prefetch_write_index})) : w_address(w_write_index)),
-			.write_data(w_inactive ? prefetch_write_data : w_write_data),
-			.write_strobe(w_inactive ? prefetch_write_strobe : w_write_strobe),
-			.read_addr(w_read_addr),
-			.read_data(wr)
-		);
+		// Keep capacity and ping-pong behavior, but issue one read per tensor per cycle.
+		if (ENABLE_BANKED_GATHER == 0) begin : unbanked
+			reg [31:0] x_words[0:2047];
+			reg [31:0] w_words[0:4*W_BANK_WORDS-1];
+			wire [10:0] xa = x_inactive ? back_x : front_x;
+			wire signed [31:0] wi = w_inactive ? int'({19'b0, prefetch_write_index}) : w_write_index;
+			wire [9:0] wa = 10'(int'(w_bank(wi)) * W_BANK_WORDS + int'(w_address(wi)));
+			wire [1:0] xb = a_location[lane[1:0]][10:9];
+			wire [10:0] x_read = {xb, x_read_addr[xb * 9 +: 9]};
+			wire [9:0] w_read = 10'(int'(lane[1:0]) * W_BANK_WORDS +
+				int'(w_read_addr[lane[1:0] * W_ADDR_WIDTH +: W_ADDR_WIDTH]));
+			assign xr = {4{x_words[x_read]}};
+			assign wr = {4{w_words[w_read]}};
+			always @(posedge clk) begin
+				for (integer b = 0; b < 4; b = b + 1) begin
+					if (!rst && (x_inactive ? prefetch_x_write && prefetch_write_strobe[b] :
+							x_write_valid && x_write_strobe[b]))
+						x_words[xa][8*b +: 8] <= x_inactive ? prefetch_write_data[8*b +: 8] : x_write_data[8*b +: 8];
+					if (!rst && (w_inactive ? prefetch_w_write && prefetch_write_strobe[b] :
+							w_write_valid && w_write_strobe[b]))
+						w_words[wa][8*b +: 8] <= w_inactive ? prefetch_write_data[8*b +: 8] : w_write_data[8*b +: 8];
+				end
+			end
+		end else begin : banked
+			banked_scratch input_store (
+				.clk(clk),
+				.write_valid(!rst && (x_inactive ? prefetch_x_write : x_write_valid)),
+				.write_bank(x_inactive ? back_x[10:9] : front_x[10:9]),
+				.write_addr(x_inactive ? back_x[8:0] : front_x[8:0]),
+				.write_data(x_inactive ? prefetch_write_data : x_write_data),
+				.write_strobe(x_inactive ? prefetch_write_strobe : x_write_strobe),
+				.read_addr(x_read_addr),
+				.read_data(xr)
+			);
+			banked_scratch #(.WORDS(W_BANK_WORDS)) weight_store (
+				.clk(clk),
+				.write_valid(!rst && (w_inactive ? prefetch_w_write : w_write_valid)),
+				.write_bank(w_inactive ? w_bank(int'({19'b0, prefetch_write_index})) : w_bank(w_write_index)),
+				.write_addr(w_inactive ? w_address(int'({19'b0, prefetch_write_index})) : w_address(w_write_index)),
+				.write_data(w_inactive ? prefetch_write_data : w_write_data),
+				.write_strobe(w_inactive ? prefetch_write_strobe : w_write_strobe),
+				.read_addr(w_read_addr),
+				.read_data(wr)
+			);
+		end
 		if (slot == 0) begin : first_slot
 			assign x_read_slot0 = xr;
 			assign w_read_slot0 = wr;

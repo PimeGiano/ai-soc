@@ -1,0 +1,27 @@
+{
+  "firmware_sha256": "84ed01e685d33f252057cce20a111848cbecdc9bb3f2b0c661f093d001b30dc3",
+  "rtl_disabled_parameters": {
+    "baseline": [],
+    "no_banks": [
+      "ENABLE_BANKED_GATHER"
+    ],
+    "no_prefetch": [
+      "ENABLE_PREFETCH"
+    ],
+    "no_weight_reuse": [
+      "ENABLE_TILE_PAIR",
+      "ENABLE_PERSISTENT_WEIGHTS"
+    ]
+  },
+  "graph_disabled_features": {
+    "no_route_conv": "fuse_route_conv",
+    "no_concat_pool": "fuse_pool",
+    "no_conv_pool": "fuse_conv_pool"
+  },
+  "delay": {
+    "cpu": 0,
+    "accelerator": 0
+  },
+  "profile": 3,
+  "input": "data/dog.jpg"
+}
